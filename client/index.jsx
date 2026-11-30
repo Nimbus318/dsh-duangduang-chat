@@ -77,8 +77,9 @@ function findConversationContext() {
   const isFullscreenFrame = Boolean(frame?.hasAttribute('data-rightbar-fullscreen'))
   const wideEnough = (window.innerWidth || 1440) >= 768
   const centerCol = rightbarCol?.previousElementSibling || null
-  const mainPanel = centerCol?.querySelector('[data-global-panel]') ? null : (centerCol?.firstElementChild || null)
-  const convRoot = mainPanel?.querySelector(':scope > [data-phase]') || null
+  const mainPanel = centerCol?.firstElementChild || null
+  const isGlobalPanel = Boolean(mainPanel?.hasAttribute('data-global-panel'))
+  const convRoot = (!isGlobalPanel && mainPanel) ? mainPanel.querySelector('[data-phase]') : null
   return {
     fullscreen: Boolean(isFullscreenFrame && wideEnough && convRoot),
     convRoot,
@@ -189,7 +190,7 @@ export function apply(ctx) {
       const rightbarCol = document.querySelector('[data-rightbar-col]')
       const frame = rightbarCol?.parentElement || document.body
       const obs = new MutationObserver(sync)
-      obs.observe(frame, { attributes: true, subtree: true, attributeFilter: ['data-rightbar-fullscreen', 'data-global-panel', 'data-phase'] })
+      obs.observe(frame, { attributes: true, childList: true, subtree: true, attributeFilter: ['data-rightbar-fullscreen', 'data-global-panel', 'data-phase'] })
       const onResize = () => {
         sync()
         setSize(cur => clampFloatingRect({
@@ -217,9 +218,21 @@ export function apply(ctx) {
     }, [])
 
     // Apply & clean up attributes/CSS vars on native convRoot + measure rect for aligned chrome overlay
+    const clearConvRootAttrs = React.useCallback(el => {
+      if (!el) return
+      el.removeAttribute('data-dsh-fc-active')
+      el.removeAttribute('data-dsh-fc-mode')
+      el.removeAttribute('data-dsh-fc-dock')
+      el.removeAttribute('data-dsh-fc-interacting')
+      el.style.removeProperty('--dsh-fc-w')
+      el.style.removeProperty('--dsh-fc-h')
+      el.style.removeProperty('--dsh-fc-left')
+    }, [])
+
     React.useEffect(() => {
       const el = env.convRoot
       if (!env.fullscreen || !el) {
+        clearConvRootAttrs(el)
         setBoxRect(null)
         setMenuOpen(false)
         return undefined
@@ -247,26 +260,23 @@ export function apply(ctx) {
       measure()
       const ro = new ResizeObserver(measure)
       ro.observe(el)
+      window.addEventListener('resize', measure)
 
       return () => {
         ro.disconnect()
+        window.removeEventListener('resize', measure)
       }
-    }, [env.fullscreen, env.convRoot, mode, dock, size.width, size.height, interacting])
+    }, [env.fullscreen, env.convRoot, mode, dock, size.width, size.height, interacting, clearConvRootAttrs])
 
-    // Full cleanup whenever fullscreen closes or plugin unmounts
+    // Full cleanup whenever fullscreen closes, convRoot swaps, or plugin unmounts
     React.useEffect(() => {
       const el = env.convRoot
-      return () => {
-        if (!el) return
-        el.removeAttribute('data-dsh-fc-active')
-        el.removeAttribute('data-dsh-fc-mode')
-        el.removeAttribute('data-dsh-fc-dock')
-        el.removeAttribute('data-dsh-fc-interacting')
-        el.style.removeProperty('--dsh-fc-w')
-        el.style.removeProperty('--dsh-fc-h')
-        el.style.removeProperty('--dsh-fc-left')
+      if (!env.fullscreen) {
+        clearConvRootAttrs(el)
+        return undefined
       }
-    }, [env.convRoot])
+      return () => clearConvRootAttrs(el)
+    }, [env.fullscreen, env.convRoot, clearConvRootAttrs])
 
     // Click-outside -> collapse expanded -> compact; click inside composer -> expand compact -> expanded
     React.useEffect(() => {
