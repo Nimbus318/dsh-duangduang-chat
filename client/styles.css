@@ -38,8 +38,8 @@ div[data-phase][data-dsh-fc-active="1"] [data-conversation-content] {
   min-height: 0;
   border-bottom-left-radius: 18px;
   border-bottom-right-radius: 18px;
-  --dsh-chat-content-width: min(calc(100% - 24px), 880px);
-  --dsh-composer-card-max-width: min(calc(100% - 16px), 912px);
+  --dsh-chat-content-width: min(calc(100% - 24px), var(--dsh-chat-user-width, 880px));
+  --dsh-composer-card-max-width: min(calc(100% - 16px), calc(var(--dsh-chat-user-width, 880px) + 32px));
   --dsh-composer-side-clearance: 8px;
   --dsh-chat-end-reserve-max: 0px;
   --dsh-chat-end-inset: 0px;
@@ -72,7 +72,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-conve
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] {
   height: auto;
   min-height: 0;
-  max-height: 240px;
+  max-height: min(280px, calc(100vh - 40px));
   border-radius: 20px;
   overflow: visible;
 }
@@ -111,6 +111,12 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-compos
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-seat] div[class*="composerStack"] > :not(:has(textarea, [contenteditable="true"])) {
   display: none;
+}
+
+div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-seat] textarea,
+div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-seat] [contenteditable="true"] {
+  max-height: 112px;
+  overflow-y: auto;
 }
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {

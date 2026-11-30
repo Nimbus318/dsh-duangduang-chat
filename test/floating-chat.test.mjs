@@ -79,5 +79,7 @@ test('dist/client.js bundles cleanly via DSH ModuleLoader without CSS data-theme
   assert.doesNotMatch(css, /\[data-theme/i)
   assert.match(css, /-webkit-app-region:\s*no-drag/)
   assert.match(css, /overflow-y:\s*auto/)
+  assert.match(css, /var\(--dsh-chat-user-width/)
+  assert.match(css, /max-height:\s*112px/)
   assert.match(css, /\[data-dsh-fc-mode="compact"\]\s+\[data-conversation-scroll\]\s*>\s*:not\(\[data-composer-seat\]\)[\s\S]*display:\s*none\s*!important/)
 })
