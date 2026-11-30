@@ -117,7 +117,7 @@ div[data-phase="hero"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [dat
   overflow-x: hidden;
   padding: 2px 8px 8px;
   scrollbar-gutter: auto;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-content] {

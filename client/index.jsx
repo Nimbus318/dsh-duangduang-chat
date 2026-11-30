@@ -665,17 +665,22 @@ export function apply(ctx) {
           const vh = window.innerHeight || 900
           const vw = window.innerWidth || 1440
           const downTop = boxRect.top + 38
-          const openUp = env.phase === 'hero' || downTop + 340 > vh
+          const availAbove = Math.max(0, boxRect.top - 22)
+          const availBelow = Math.max(0, vh - downTop - 16)
+          const openUp = env.phase === 'hero'
+            ? availAbove >= 160 || availAbove >= availBelow
+            : availBelow < 220 && availAbove > availBelow
+          const maxHeight = Math.max(96, Math.min(340, openUp ? availAbove : availBelow))
           const menuStyle = openUp
             ? {
                 bottom: `${Math.max(16, vh - boxRect.top + 6)}px`,
                 left: `${Math.max(16, Math.min(vw - 316, boxRect.left + 8))}px`,
-                maxHeight: `${Math.max(160, Math.min(340, boxRect.top - 22))}px`,
+                maxHeight: `${maxHeight}px`,
               }
             : {
                 top: `${downTop}px`,
                 left: `${Math.max(16, Math.min(vw - 316, boxRect.left + 8))}px`,
-                maxHeight: `${Math.max(160, Math.min(340, vh - downTop - 16))}px`,
+                maxHeight: `${maxHeight}px`,
               }
           return (
           <div
