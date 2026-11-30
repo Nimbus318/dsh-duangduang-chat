@@ -57,6 +57,18 @@ export function computeBubblePosition({
   return { left: Math.max(margin, vw - size - margin), bottom: margin }
 }
 
+export function clampFloatingLeft({
+  left = 0,
+  width = DEFAULT_WIDTH,
+  viewportWidth = 1440,
+  margin = EDGE_MARGIN,
+} = {}) {
+  const vw = Math.max(380, Number(viewportWidth) || 1440)
+  const w = Math.min(vw - margin * 2, Math.max(MIN_WIDTH, Number(width) || DEFAULT_WIDTH))
+  const maxLeft = Math.max(margin, vw - margin - w)
+  return Math.round(Math.max(margin, Math.min(maxLeft, Number(left) || 0)))
+}
+
 export function computeResize({
   edge = 'top-left',
   dock = DEFAULT_DOCK,
@@ -66,8 +78,16 @@ export function computeResize({
   viewportWidth = 1440,
   viewportHeight = 900,
 } = {}) {
-  const w0 = Number(startRect?.width) || DEFAULT_WIDTH
-  const h0 = Number(startRect?.height) || DEFAULT_HEIGHT
+  const vw = Math.max(380, Number(viewportWidth) || 1440)
+  const vh = Math.max(360, Number(viewportHeight) || 900)
+  const w0 = Math.max(MIN_WIDTH, Number(startRect?.width) || DEFAULT_WIDTH)
+  const h0 = Math.max(MIN_HEIGHT, Number(startRect?.height) || DEFAULT_HEIGHT)
+  const left0 = Number.isFinite(Number(startRect?.left))
+    ? clampFloatingLeft({ left: startRect.left, width: w0, viewportWidth: vw })
+    : computeFloatingLeft({ dock, width: w0, viewportWidth: vw })
+  const right0 = Math.min(vw - EDGE_MARGIN, left0 + w0)
+
+  let nextLeft = left0
   let nextW = w0
   let nextH = h0
 
@@ -75,17 +95,23 @@ export function computeResize({
     nextH = h0 - dy
   }
 
-  const symmetricScale = dock === 'bottom-center' ? 2 : 1
   if (edge === 'left' || edge === 'top-left') {
-    nextW = w0 - dx * symmetricScale
+    nextLeft = Math.max(EDGE_MARGIN, Math.min(right0 - MIN_WIDTH, left0 + dx))
+    nextW = right0 - nextLeft
   } else if (edge === 'right' || edge === 'top-right') {
-    nextW = w0 + dx * symmetricScale
+    const maxW = Math.max(MIN_WIDTH, vw - EDGE_MARGIN - left0)
+    nextW = Math.max(MIN_WIDTH, Math.min(maxW, w0 + dx))
   }
 
-  return clampFloatingRect({
+  const clamped = clampFloatingRect({
     width: nextW,
     height: nextH,
-    viewportWidth,
-    viewportHeight,
+    viewportWidth: vw,
+    viewportHeight: vh,
   })
+  return {
+    left: clampFloatingLeft({ left: nextLeft, width: clamped.width, viewportWidth: vw }),
+    width: clamped.width,
+    height: clamped.height,
+  }
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
+  clampFloatingLeft,
   clampFloatingRect,
   computeBubblePosition,
   computeFloatingLeft,
@@ -36,28 +37,39 @@ test('computeBubblePosition anchors minimized bubble to active dock edge', () =>
   assert.deepEqual(computeBubblePosition({ dock: 'bottom-right', viewportWidth: 1440 }), { left: 1378, bottom: 16 })
 })
 
-test('computeResize supports left, top-left, top, top-right, right with dock symmetry', () => {
+test('computeResize supports all 5 edges while anchoring the opposite edge cleanly', () => {
   const start = { width: 420, height: 480 }
   assert.deepEqual(computeResize({ edge: 'left', dock: 'bottom-right', startRect: start, dx: -80, dy: 0 }), {
+    left: 924,
     width: 500,
     height: 480,
   })
+  assert.deepEqual(computeResize({ edge: 'right', dock: 'bottom-right', startRect: start, dx: -80, dy: 0 }), {
+    left: 1004,
+    width: 340,
+    height: 480,
+  })
   assert.deepEqual(computeResize({ edge: 'top', dock: 'bottom-right', startRect: start, dx: 0, dy: -60 }), {
+    left: 1004,
     width: 420,
     height: 540,
   })
   assert.deepEqual(computeResize({ edge: 'top-left', dock: 'bottom-right', startRect: start, dx: -50, dy: -40 }), {
+    left: 954,
     width: 470,
     height: 520,
   })
   assert.deepEqual(computeResize({ edge: 'top-right', dock: 'bottom-left', startRect: start, dx: 60, dy: -30 }), {
+    left: 16,
     width: 480,
     height: 510,
   })
   assert.deepEqual(computeResize({ edge: 'right', dock: 'bottom-center', startRect: start, dx: 25, dy: 0 }), {
-    width: 470,
+    left: 510,
+    width: 445,
     height: 480,
   })
+  assert.equal(clampFloatingLeft({ left: 1004, width: 420, viewportWidth: 1000 }), 564)
 })
 
 test('dist/client.js bundles cleanly via DSH ModuleLoader without CSS data-theme selectors', () => {

@@ -1,6 +1,7 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
 import {
+  clampFloatingLeft,
   clampFloatingRect,
   computeBubblePosition,
   computeFloatingLeft,
@@ -130,6 +131,10 @@ export function apply(ctx) {
 
   const FloatingChatOverlay = () => {
     const saved = React.useMemo(() => readPrefs(), [])
+    const [viewport, setViewport] = React.useState(() => ({
+      width: typeof window !== 'undefined' ? (window.innerWidth || 1440) : 1440,
+      height: typeof window !== 'undefined' ? (window.innerHeight || 900) : 900,
+    }))
     const [dock, setDock] = React.useState(() => DOCK_POSITIONS.includes(saved?.dock) ? saved.dock : DEFAULT_DOCK)
     const [size, setSize] = React.useState(() => clampFloatingRect({
       width: saved?.width ?? DEFAULT_WIDTH,
@@ -137,6 +142,7 @@ export function apply(ctx) {
       viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1440,
       viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 900,
     }))
+    const [customLeft, setCustomLeft] = React.useState(() => (typeof saved?.left === 'number' ? saved.left : null))
     const [mode, setMode] = React.useState('expanded') // 'expanded' | 'compact' | 'minimized'
     const [env, setEnv] = React.useState(() => findConversationContext())
     const [boxRect, setBoxRect] = React.useState(null)
@@ -147,30 +153,42 @@ export function apply(ctx) {
       const s = getService(ctx, 'sessions')
       return s?.list?.getSnapshot?.() || null
     })
+    const [workspaceSnap, setWorkspaceSnap] = React.useState(() => {
+      const ws = getService(ctx, 'workspaces')
+      return ws?.list?.getSnapshot?.() || null
+    })
     const [mountedSid, setMountedSid] = React.useState(() => {
       const sr = getService(ctx, 'sidebarRight')
       return sr?.mounted?.getSnapshot?.() || ''
     })
 
-    const chromeRef = React.useRef(null)
     const menuRef = React.useRef(null)
     const sessionBtnRef = React.useRef(null)
     const modeRef = React.useRef(mode)
     modeRef.current = mode
+    const envRef = React.useRef(env)
+    envRef.current = env
+    const gestureCleanupRef = React.useRef(null)
 
-    // Persist size & dock
+    // Persist size, customLeft & dock once gesture settles (never per-frame during drag/resize)
     React.useEffect(() => {
-      writePrefs({ dock, width: size.width, height: size.height })
-    }, [dock, size.width, size.height])
+      if (interacting) return
+      writePrefs({ dock, width: size.width, height: size.height, left: customLeft })
+    }, [dock, size.width, size.height, customLeft, interacting])
 
-    // Subscribe to sessions + mounted rightbar session
+    // Subscribe to sessions + workspaces + mounted rightbar session
     React.useEffect(() => {
       const s = getService(ctx, 'sessions')
+      const ws = getService(ctx, 'workspaces')
       const sr = getService(ctx, 'sidebarRight')
       const unsubs = []
       if (s?.list?.subscribe) {
         setSessionSnap(s.list.getSnapshot?.() || null)
         unsubs.push(s.list.subscribe(() => setSessionSnap(s.list.getSnapshot?.() || null)))
+      }
+      if (ws?.list?.subscribe) {
+        setWorkspaceSnap(ws.list.getSnapshot?.() || null)
+        unsubs.push(ws.list.subscribe(() => setWorkspaceSnap(ws.list.getSnapshot?.() || null)))
       }
       if (sr?.mounted?.subscribe) {
         setMountedSid(sr.mounted.getSnapshot?.() || '')
@@ -179,29 +197,53 @@ export function apply(ctx) {
       return () => { for (const u of unsubs) try { u?.() } catch {} }
     }, [])
 
-    // Observe fullscreen frame transitions & viewport resizes
+    // Observe fullscreen frame transitions & viewport resizes with rAF coalescing and re-attachment
     React.useEffect(() => {
       if (typeof document === 'undefined') return undefined
+      let syncRaf = null
+      let observedTarget = null
+      const obs = new MutationObserver(() => {
+        if (syncRaf !== null) return
+        syncRaf = requestAnimationFrame(() => {
+          syncRaf = null
+          sync()
+        })
+      })
+
+      const attachObserver = () => {
+        const rightbarCol = document.querySelector('[data-rightbar-col]')
+        const target = rightbarCol?.parentElement || document.body
+        if (target === observedTarget && observedTarget?.isConnected) return
+        obs.disconnect()
+        observedTarget = target
+        const isFrame = Boolean(rightbarCol?.parentElement)
+        obs.observe(target, isFrame
+          ? { attributes: true, subtree: true, attributeFilter: ['data-rightbar-fullscreen', 'data-global-panel', 'data-phase'] }
+          : { childList: true, subtree: true })
+      }
+
       const sync = () => {
+        attachObserver()
         const next = findConversationContext()
         setEnv(prev => (prev.fullscreen === next.fullscreen && prev.convRoot === next.convRoot ? prev : next))
       }
+
       sync()
-      const rightbarCol = document.querySelector('[data-rightbar-col]')
-      const frame = rightbarCol?.parentElement || document.body
-      const obs = new MutationObserver(sync)
-      obs.observe(frame, { attributes: true, childList: true, subtree: true, attributeFilter: ['data-rightbar-fullscreen', 'data-global-panel', 'data-phase'] })
       const onResize = () => {
         sync()
+        const vw = window.innerWidth || 1440
+        const vh = window.innerHeight || 900
+        setViewport(prev => (prev.width === vw && prev.height === vh ? prev : { width: vw, height: vh }))
         setSize(cur => clampFloatingRect({
           width: cur.width,
           height: cur.height,
-          viewportWidth: window.innerWidth,
-          viewportHeight: window.innerHeight,
+          viewportWidth: vw,
+          viewportHeight: vh,
         }))
       }
       window.addEventListener('resize', onResize)
       return () => {
+        if (syncRaf !== null) cancelAnimationFrame(syncRaf)
         obs.disconnect()
         window.removeEventListener('resize', onResize)
       }
@@ -229,6 +271,16 @@ export function apply(ctx) {
       el.style.removeProperty('--dsh-fc-left')
     }, [])
 
+    const clampedSize = clampFloatingRect({
+      width: size.width,
+      height: size.height,
+      viewportWidth: viewport.width,
+      viewportHeight: viewport.height,
+    })
+    const activeLeft = typeof customLeft === 'number'
+      ? clampFloatingLeft({ left: customLeft, width: clampedSize.width, viewportWidth: viewport.width })
+      : computeFloatingLeft({ dock, width: clampedSize.width, viewportWidth: viewport.width })
+
     React.useEffect(() => {
       const el = env.convRoot
       if (!env.fullscreen || !el) {
@@ -237,19 +289,15 @@ export function apply(ctx) {
         setMenuOpen(false)
         return undefined
       }
-      const vw = window.innerWidth || 1440
-      const vh = window.innerHeight || 900
-      const clamped = clampFloatingRect({ width: size.width, height: size.height, viewportWidth: vw, viewportHeight: vh })
-      const leftPx = computeFloatingLeft({ dock, width: clamped.width, viewportWidth: vw })
 
       el.setAttribute('data-dsh-fc-active', '1')
       el.setAttribute('data-dsh-fc-mode', mode)
       el.setAttribute('data-dsh-fc-dock', dock)
       if (interacting) el.setAttribute('data-dsh-fc-interacting', '1')
       else el.removeAttribute('data-dsh-fc-interacting')
-      el.style.setProperty('--dsh-fc-w', `${clamped.width}px`)
-      el.style.setProperty('--dsh-fc-h', `${clamped.height}px`)
-      el.style.setProperty('--dsh-fc-left', `${leftPx}px`)
+      el.style.setProperty('--dsh-fc-w', `${clampedSize.width}px`)
+      el.style.setProperty('--dsh-fc-h', `${clampedSize.height}px`)
+      el.style.setProperty('--dsh-fc-left', `${activeLeft}px`)
 
       const measure = () => {
         const r = el.getBoundingClientRect()
@@ -260,22 +308,24 @@ export function apply(ctx) {
       measure()
       const ro = new ResizeObserver(measure)
       ro.observe(el)
-      window.addEventListener('resize', measure)
 
       return () => {
         ro.disconnect()
-        window.removeEventListener('resize', measure)
       }
-    }, [env.fullscreen, env.convRoot, mode, dock, size.width, size.height, interacting, clearConvRootAttrs])
+    }, [env.fullscreen, env.convRoot, mode, dock, clampedSize.width, clampedSize.height, activeLeft, interacting, clearConvRootAttrs])
 
     // Full cleanup whenever fullscreen closes, convRoot swaps, or plugin unmounts
     React.useEffect(() => {
       const el = env.convRoot
       if (!env.fullscreen) {
+        gestureCleanupRef.current?.()
         clearConvRootAttrs(el)
         return undefined
       }
-      return () => clearConvRootAttrs(el)
+      return () => {
+        gestureCleanupRef.current?.()
+        clearConvRootAttrs(el)
+      }
     }, [env.fullscreen, env.convRoot, clearConvRootAttrs])
 
     // Click-outside -> collapse expanded -> compact; click inside composer -> expand compact -> expanded
@@ -321,31 +371,48 @@ export function apply(ctx) {
       if (event.target instanceof Element && event.target.closest('button')) return
       event.preventDefault()
       const el = env.convRoot
-      if (!el) return
+      if (!el || !envRef.current?.fullscreen) return
+      gestureCleanupRef.current?.()
       setInteracting(true)
       const startX = event.clientX
-      const vw = window.innerWidth || 1440
-      const startLeft = computeFloatingLeft({ dock, width: size.width, viewportWidth: vw })
-      const startCenter = startLeft + size.width / 2
+      const vw = viewport.width
+      const startLeft = activeLeft
+      const startCenter = startLeft + clampedSize.width / 2
       let liveDock = dock
+      const captureTarget = event.currentTarget
+      try { captureTarget?.setPointerCapture?.(event.pointerId) } catch {}
+
+      const cleanup = () => {
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onUp)
+        try {
+          if (captureTarget?.hasPointerCapture?.(event.pointerId)) captureTarget.releasePointerCapture(event.pointerId)
+        } catch {}
+        if (gestureCleanupRef.current === cleanup) gestureCleanupRef.current = null
+        setInteracting(false)
+        setDragHoverDock(null)
+      }
 
       const onMove = ev => {
+        if (!envRef.current?.fullscreen) { cleanup(); return }
         const dx = ev.clientX - startX
-        const clampedLeft = Math.max(16, Math.min(vw - size.width - 16, startLeft + dx))
-        el.style.setProperty('--dsh-fc-left', `${Math.round(clampedLeft)}px`)
+        const nextLeft = Math.max(16, Math.min(vw - clampedSize.width - 16, startLeft + dx))
+        el.style.setProperty('--dsh-fc-left', `${Math.round(nextLeft)}px`)
         const r = el.getBoundingClientRect()
         setBoxRect({ top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) })
         liveDock = resolveSnapDock(startCenter + dx, vw)
         setDragHoverDock(liveDock)
       }
       const onUp = () => {
-        window.removeEventListener('pointermove', onMove)
-        window.removeEventListener('pointerup', onUp)
-        window.removeEventListener('pointercancel', onUp)
-        setInteracting(false)
-        setDragHoverDock(null)
-        setDock(liveDock)
+        const commit = Boolean(envRef.current?.fullscreen)
+        cleanup()
+        if (commit) {
+          setCustomLeft(null)
+          setDock(liveDock)
+        }
       }
+      gestureCleanupRef.current = cleanup
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onUp)
@@ -356,28 +423,47 @@ export function apply(ctx) {
       if (event.button !== 0) return
       event.preventDefault()
       event.stopPropagation()
-      const startRect = { width: size.width, height: size.height }
+      if (!envRef.current?.fullscreen) return
+      gestureCleanupRef.current?.()
+      const startRect = { left: activeLeft, width: clampedSize.width, height: clampedSize.height }
       const startX = event.clientX
       const startY = event.clientY
       setInteracting(true)
       if (modeRef.current === 'compact') setMode('expanded')
       let raf = null
       let latestEv = event
+      const captureTarget = event.currentTarget
+      try { captureTarget?.setPointerCapture?.(event.pointerId) } catch {}
 
       const applyResize = ev => {
+        if (!envRef.current?.fullscreen) return
         const next = computeResize({
           edge,
           dock,
           startRect,
           dx: ev.clientX - startX,
           dy: ev.clientY - startY,
-          viewportWidth: window.innerWidth || 1440,
-          viewportHeight: window.innerHeight || 900,
+          viewportWidth: window.innerWidth || viewport.width,
+          viewportHeight: window.innerHeight || viewport.height,
         })
-        setSize(next)
+        setSize({ width: next.width, height: next.height })
+        setCustomLeft(next.left)
+      }
+
+      const cleanup = () => {
+        if (raf !== null) { cancelAnimationFrame(raf); raf = null }
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onUp)
+        try {
+          if (captureTarget?.hasPointerCapture?.(event.pointerId)) captureTarget.releasePointerCapture(event.pointerId)
+        } catch {}
+        if (gestureCleanupRef.current === cleanup) gestureCleanupRef.current = null
+        setInteracting(false)
       }
 
       const onMove = ev => {
+        if (!envRef.current?.fullscreen) { cleanup(); return }
         latestEv = ev
         if (raf === null) {
           raf = requestAnimationFrame(() => {
@@ -387,13 +473,10 @@ export function apply(ctx) {
         }
       }
       const onUp = ev => {
-        if (raf !== null) cancelAnimationFrame(raf)
-        applyResize(ev)
-        setInteracting(false)
-        window.removeEventListener('pointermove', onMove)
-        window.removeEventListener('pointerup', onUp)
-        window.removeEventListener('pointercancel', onUp)
+        if (envRef.current?.fullscreen) applyResize(ev)
+        cleanup()
       }
+      gestureCleanupRef.current = cleanup
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onUp)
@@ -402,26 +485,28 @@ export function apply(ctx) {
     const handleExitFullscreen = () => {
       const sr = getService(ctx, 'sidebarRight')
       try {
-        if (typeof sr?.toggleFullscreen === 'function' && typeof sr?.commandTarget === 'function') {
-          const target = sr.commandTarget(null)
-          if (target) {
-            sr.toggleFullscreen(target)
-            return
-          }
+        if (typeof sr?.toggleFullscreen === 'function') {
+          const target = typeof sr?.commandTarget === 'function' ? sr.commandTarget(null) : undefined
+          sr.toggleFullscreen(target)
+          return
         }
       } catch {}
       const btn = document.querySelector('[data-sidebar-right-panel="fullscreen"] button[aria-label*="全屏"], [data-sidebar-right-panel="fullscreen"] button[aria-label*="Fullscreen"], [data-sidebar-right-panel="fullscreen"] button[aria-label*="退出"]')
       btn?.click?.()
     }
 
-    const activeSid = mountedSid || sessionSnap?.selectedId || env.convRoot?.querySelector('[data-conversation-session]')?.getAttribute('data-conversation-session') || ''
+    const archivedIds = React.useMemo(
+      () => new Set(Array.isArray(workspaceSnap?.archivedSessionIds) ? workspaceSnap.archivedSessionIds : []),
+      [workspaceSnap],
+    )
+    const activeSid = env.convRoot?.querySelector('[data-conversation-session]')?.getAttribute('data-conversation-session') || sessionSnap?.selectedId || mountedSid || ''
     const allSessions = React.useMemo(() => {
       const byId = sessionSnap?.byId || {}
       return Object.values(byId)
-        .filter(s => s && s.id && !s.archivedAt && !s.parentId)
+        .filter(s => s && s.id && !s.archivedAt && !archivedIds.has(s.id) && !s.parentId)
         .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
         .slice(0, 14)
-    }, [sessionSnap])
+    }, [sessionSnap, archivedIds])
     const activeSummary = allSessions.find(s => s.id === activeSid) || sessionSnap?.byId?.[activeSid] || null
     const headerTitle = activeSummary?.displayTitle || activeSummary?.title || '新会话'
     const langIsEn = typeof navigator !== 'undefined' && String(navigator.language || '').toLowerCase().startsWith('en')
@@ -430,7 +515,7 @@ export function apply(ctx) {
 
     const bubblePos = computeBubblePosition({
       dock,
-      viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1440,
+      viewportWidth: viewport.width,
     })
 
     const snapLabels = langIsEn
@@ -463,7 +548,6 @@ export function apply(ctx) {
           </button>
         ) : boxRect && (
           <div
-            ref={chromeRef}
             data-dsh-fc-chrome="1"
             data-dsh-fc-mode={mode}
             data-dsh-fc-portal="1"
