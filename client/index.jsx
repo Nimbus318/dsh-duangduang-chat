@@ -72,7 +72,7 @@ function mountStyles() {
 }
 
 function findConversationContext() {
-  if (typeof document === 'undefined') return { fullscreen: false, convRoot: null }
+  if (typeof document === 'undefined') return { fullscreen: false, convRoot: null, phase: 'active' }
   const rightbarCol = document.querySelector('[data-rightbar-col]')
   const frame = rightbarCol?.parentElement || null
   const isFullscreenFrame = Boolean(frame?.hasAttribute('data-rightbar-fullscreen'))
@@ -84,7 +84,21 @@ function findConversationContext() {
   return {
     fullscreen: Boolean(isFullscreenFrame && wideEnough && convRoot),
     convRoot,
+    phase: convRoot?.getAttribute('data-phase') || 'active',
   }
+}
+
+function DragGripIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+      <circle cx="3.25" cy="2.5" r="1.1" />
+      <circle cx="3.25" cy="6" r="1.1" />
+      <circle cx="3.25" cy="9.5" r="1.1" />
+      <circle cx="7.75" cy="2.5" r="1.1" />
+      <circle cx="7.75" cy="6" r="1.1" />
+      <circle cx="7.75" cy="9.5" r="1.1" />
+    </svg>
+  )
 }
 
 function ChatBubbleIcon() {
@@ -123,6 +137,16 @@ function ChevronDownIcon() {
       <path d="M4.25 6.25 8 10l3.75-3.75" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
+}
+
+function formatSessionTitle(s, langIsEn) {
+  if (!s) return langIsEn ? 'New Chat' : '新会话'
+  const explicit = typeof s.title === 'string' ? s.title.trim() : ''
+  if (explicit) return explicit
+  if (s.blank) return langIsEn ? 'New Chat' : '新会话'
+  const fallback = typeof s.displayTitle === 'string' ? s.displayTitle.trim() : ''
+  if (fallback && fallback !== 'workspace') return fallback
+  return langIsEn ? 'Untitled' : '未命名'
 }
 
 export function apply(ctx) {
@@ -225,7 +249,13 @@ export function apply(ctx) {
       const sync = () => {
         attachObserver()
         const next = findConversationContext()
-        setEnv(prev => (prev.fullscreen === next.fullscreen && prev.convRoot === next.convRoot ? prev : next))
+        setEnv(prev => (
+          prev.fullscreen === next.fullscreen
+          && prev.convRoot === next.convRoot
+          && prev.phase === next.phase
+            ? prev
+            : next
+        ))
       }
 
       sync()
@@ -524,8 +554,8 @@ export function apply(ctx) {
         .slice(0, 14)
     }, [sessionSnap, archivedIds])
     const activeSummary = allSessions.find(s => s.id === activeSid) || sessionSnap?.byId?.[activeSid] || null
-    const headerTitle = activeSummary?.displayTitle || activeSummary?.title || '新会话'
     const langIsEn = typeof navigator !== 'undefined' && String(navigator.language || '').toLowerCase().startsWith('en')
+    const headerTitle = formatSessionTitle(activeSummary, langIsEn)
 
     if (!env.fullscreen || typeof document === 'undefined' || !document.body) return null
 
@@ -566,6 +596,7 @@ export function apply(ctx) {
           <div
             data-dsh-fc-chrome="1"
             data-dsh-fc-mode={mode}
+            data-dsh-fc-phase={env.phase}
             data-dsh-fc-portal="1"
             style={{
               top: `${boxRect.top}px`,
@@ -584,19 +615,24 @@ export function apply(ctx) {
             ))}
 
             <div className="dsh-fc-header" onPointerDown={startHeaderDrag}>
-              <button
-                ref={sessionBtnRef}
-                type="button"
-                className="dsh-fc-session-btn"
-                aria-expanded={menuOpen}
-                onClick={() => {
-                  if (mode === 'compact') setMode('expanded')
-                  setMenuOpen(cur => !cur)
-                }}
-              >
-                <span className="dsh-fc-session-title">{headerTitle}</span>
-                <ChevronDownIcon />
-              </button>
+              <div className="dsh-fc-leading">
+                <span className="dsh-fc-grip" aria-hidden="true">
+                  <DragGripIcon />
+                </span>
+                <button
+                  ref={sessionBtnRef}
+                  type="button"
+                  className="dsh-fc-session-btn"
+                  aria-expanded={menuOpen}
+                  onClick={() => {
+                    if (mode === 'compact') setMode('expanded')
+                    setMenuOpen(cur => !cur)
+                  }}
+                >
+                  <span className="dsh-fc-session-title">{headerTitle}</span>
+                  <ChevronDownIcon />
+                </button>
+              </div>
 
               <div className="dsh-fc-actions">
                 <button
@@ -632,7 +668,7 @@ export function apply(ctx) {
             data-dsh-fc-portal="1"
             role="menu"
             style={{
-              top: `${Math.min(boxRect.top + 44, (window.innerHeight || 900) - 220)}px`,
+              top: `${Math.min(boxRect.top + 38, (window.innerHeight || 900) - 220)}px`,
               left: `${Math.max(16, Math.min((window.innerWidth || 1440) - 316, boxRect.left + 8))}px`,
             }}
           >
@@ -661,7 +697,7 @@ export function apply(ctx) {
                   try { getService(ctx, 'uiWorkspace')?.openSession?.(s.id) } catch {}
                 }}
               >
-                <span className="dsh-fc-menu-title">{s.displayTitle || s.title || s.id}</span>
+                <span className="dsh-fc-menu-title">{formatSessionTitle(s, langIsEn)}</span>
                 {s.id === activeSid && <span aria-hidden="true">✓</span>}
               </button>
             ))}
