@@ -44,7 +44,6 @@ div[data-phase][data-dsh-fc-active="1"] [data-conversation-content] {
   --dsh-chat-content-width: 100%;
   --dsh-composer-card-max-width: 100%;
   --dsh-composer-side-clearance: 0px;
-  --dsh-composer-dock-inset: 4px;
   --dsh-chat-end-reserve-max: 0px;
   --dsh-chat-end-inset: 0px;
 }
@@ -85,8 +84,6 @@ div[data-phase][data-dsh-fc-active="1"] [data-composer-seat] {
 }
 
 div[data-phase][data-dsh-fc-active="1"] [data-composer-card] {
-  width: 100%;
-  max-width: 100%;
   border-radius: 16px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(23, 25, 28, 0.1));
   background: var(--dsw-specific-input-major, var(--dsw-alias-bg-base, #ffffff));
@@ -95,24 +92,39 @@ div[data-phase][data-dsh-fc-active="1"] [data-composer-card] {
   gap: 8px;
 }
 
-/* Blank new-session floating card & compact collapsed pill share the sleek Screenshot-2 silhouette */
+/* Blank new-session floating card grows cleanly up to 440px and scrolls if loaded with media; compact mode stays sleek */
 div[data-phase="hero"][data-dsh-fc-active="1"],
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] {
   height: auto;
   min-height: 0;
-  max-height: min(290px, calc(100vh - 40px));
   padding-top: 34px;
   border-radius: 20px;
+}
+
+div[data-phase="hero"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] {
+  max-height: min(440px, calc(100vh - 40px));
+}
+
+div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] {
+  max-height: min(290px, calc(100vh - 40px));
   overflow: visible;
 }
 
-div[data-phase="hero"][data-dsh-fc-active="1"] [data-conversation-content],
+div[data-phase="hero"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-conversation-scroll] {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 8px 8px;
+  scrollbar-gutter: auto;
+  justify-content: flex-end;
+}
+
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-content] {
   overflow: visible;
   flex: none;
 }
 
-div[data-phase="hero"][data-dsh-fc-active="1"] [data-conversation-scroll],
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-scroll] {
   overflow: visible;
   margin-right: 0;
@@ -121,18 +133,8 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conver
   justify-content: flex-end;
 }
 
-div[data-phase="hero"][data-dsh-fc-active="1"] [class*="composerHero"] {
-  gap: 6px;
-}
-
-div[data-phase="hero"][data-dsh-fc-active="1"] [class*="composerHero"] > :has([class*="fishHitbox"], [class*="titleGroup"]) {
+div[data-phase="hero"][data-dsh-fc-active="1"] :where([data-composer-seat] [data-chain-overlay-fallback] > div, [data-composer-seat] > [data-slot="conversation.composer"] > div) > :first-child:not(:has(button, [data-composer-card], textarea, [contenteditable="true"])) {
   display: none !important;
-}
-
-div[data-phase="hero"][data-dsh-fc-active="1"] [class*="heroWorkspaceRow"] {
-  padding: 0 2px;
-  gap: 6px;
-  flex-wrap: wrap;
 }
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-scroll] > :not([data-composer-seat]):not(:has([data-composer-seat])),

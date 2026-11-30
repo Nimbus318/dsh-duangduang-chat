@@ -605,7 +605,7 @@ export function apply(ctx) {
               height: `${boxRect.height}px`,
             }}
           >
-            {RESIZE_EDGES.map(edge => (
+            {(env.phase === 'hero' ? ['left', 'right'] : RESIZE_EDGES).map(edge => (
               <div
                 key={edge}
                 className="dsh-fc-resize"
@@ -661,16 +661,29 @@ export function apply(ctx) {
           </div>
         )}
 
-        {menuOpen && boxRect && (
+        {menuOpen && boxRect && (() => {
+          const vh = window.innerHeight || 900
+          const vw = window.innerWidth || 1440
+          const downTop = boxRect.top + 38
+          const openUp = env.phase === 'hero' || downTop + 340 > vh
+          const menuStyle = openUp
+            ? {
+                bottom: `${Math.max(16, vh - boxRect.top + 6)}px`,
+                left: `${Math.max(16, Math.min(vw - 316, boxRect.left + 8))}px`,
+                maxHeight: `${Math.max(160, Math.min(340, boxRect.top - 22))}px`,
+              }
+            : {
+                top: `${downTop}px`,
+                left: `${Math.max(16, Math.min(vw - 316, boxRect.left + 8))}px`,
+                maxHeight: `${Math.max(160, Math.min(340, vh - downTop - 16))}px`,
+              }
+          return (
           <div
             ref={menuRef}
             className="dsh-fc-menu"
             data-dsh-fc-portal="1"
             role="menu"
-            style={{
-              top: `${Math.min(boxRect.top + 38, (window.innerHeight || 900) - 220)}px`,
-              left: `${Math.max(16, Math.min((window.innerWidth || 1440) - 316, boxRect.left + 8))}px`,
-            }}
+            style={menuStyle}
           >
             <button
               type="button"
@@ -702,7 +715,8 @@ export function apply(ctx) {
               </button>
             ))}
           </div>
-        )}
+          )
+        })()}
       </>,
       document.body,
     )
