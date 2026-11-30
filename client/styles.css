@@ -29,7 +29,8 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-interacting="1"] {
   transition: none;
 }
 
-div[data-phase][data-dsh-fc-active="1"]:has([data-composer-overlay] :is([role="listbox"], [role="menu"])) {
+div[data-phase="hero"][data-dsh-fc-active="1"]:has([data-composer-overlay] :is([role="listbox"], [role="menu"])),
+div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"]:has([data-composer-overlay] :is([role="listbox"], [role="menu"])) {
   z-index: 77;
 }
 
@@ -72,8 +73,12 @@ div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [d
   flex-direction: column;
 }
 
+div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"]:has([data-composer-overlay] :is([role="listbox"], [role="menu"])) [data-composer-seat] {
+  --dsh-composer-text-max-height: 44px;
+}
+
 div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-composer-overlay] :is([role="listbox"], [role="menu"]) {
-  max-height: min(320px, calc(var(--dsh-fc-h, 480px) - 165px));
+  max-height: min(320px, max(88px, calc(var(--dsh-fc-h, 480px) - 192px)));
   overflow-y: auto;
 }
 
