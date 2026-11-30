@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import {
+  clampFloatingRect,
+  computeBubblePosition,
+  computeFloatingLeft,
+  computeResize,
+  resolveSnapDock,
+} from '../client/geometry.mjs'
+
+test('clampFloatingRect respects min/max viewport bounds', () => {
+  assert.deepEqual(clampFloatingRect({ width: 100, height: 120, viewportWidth: 1440, viewportHeight: 900 }), {
+    width: 340,
+    height: 280,
+  })
+  assert.deepEqual(clampFloatingRect({ width: 2000, height: 1500, viewportWidth: 1440, viewportHeight: 900 }), {
+    width: 1408,
+    height: 828,
+  })
+})
+
+test('resolveSnapDock and computeFloatingLeft position across 3 horizontal zones cleanly', () => {
+  assert.equal(resolveSnapDock(200, 1440), 'bottom-left')
+  assert.equal(resolveSnapDock(720, 1440), 'bottom-center')
+  assert.equal(resolveSnapDock(1200, 1440), 'bottom-right')
+
+  assert.equal(computeFloatingLeft({ dock: 'bottom-left', width: 420, viewportWidth: 1440 }), 16)
+  assert.equal(computeFloatingLeft({ dock: 'bottom-center', width: 420, viewportWidth: 1440 }), 510)
+  assert.equal(computeFloatingLeft({ dock: 'bottom-right', width: 420, viewportWidth: 1440 }), 1004)
+})
+
+test('computeBubblePosition anchors minimized bubble to active dock edge', () => {
+  assert.deepEqual(computeBubblePosition({ dock: 'bottom-left', viewportWidth: 1440 }), { left: 16, bottom: 16 })
+  assert.deepEqual(computeBubblePosition({ dock: 'bottom-center', viewportWidth: 1440 }), { left: 697, bottom: 16 })
+  assert.deepEqual(computeBubblePosition({ dock: 'bottom-right', viewportWidth: 1440 }), { left: 1378, bottom: 16 })
+})
+
+test('computeResize supports left, top-left, top, top-right, right with dock symmetry', () => {
+  const start = { width: 420, height: 480 }
+  assert.deepEqual(computeResize({ edge: 'left', dock: 'bottom-right', startRect: start, dx: -80, dy: 0 }), {
+    width: 500,
+    height: 480,
+  })
+  assert.deepEqual(computeResize({ edge: 'top', dock: 'bottom-right', startRect: start, dx: 0, dy: -60 }), {
+    width: 420,
+    height: 540,
+  })
+  assert.deepEqual(computeResize({ edge: 'top-left', dock: 'bottom-right', startRect: start, dx: -50, dy: -40 }), {
+    width: 470,
+    height: 520,
+  })
+  assert.deepEqual(computeResize({ edge: 'top-right', dock: 'bottom-left', startRect: start, dx: 60, dy: -30 }), {
+    width: 480,
+    height: 510,
+  })
+  assert.deepEqual(computeResize({ edge: 'right', dock: 'bottom-center', startRect: start, dx: 25, dy: 0 }), {
+    width: 470,
+    height: 480,
+  })
+})
+
+test('dist/client.js bundles cleanly via DSH ModuleLoader without CSS data-theme selectors', () => {
+  const bundle = readFileSync(new URL('../dist/client.js', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../client/styles.css', import.meta.url), 'utf8')
+  assert.match(bundle, /window\.__ModuleLoader__\.load\(\{id:"dsh-floating-chat"/)
+  assert.doesNotMatch(css, /\[data-theme/i)
+})
