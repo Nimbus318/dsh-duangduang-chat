@@ -218,7 +218,7 @@ export function apply(ctx) {
         observedTarget = target
         const isFrame = Boolean(rightbarCol?.parentElement)
         obs.observe(target, isFrame
-          ? { attributes: true, subtree: true, attributeFilter: ['data-rightbar-fullscreen', 'data-global-panel', 'data-phase'] }
+          ? { attributes: true, childList: true, subtree: true, attributeFilter: ['data-rightbar-fullscreen', 'data-global-panel', 'data-phase'] }
           : { childList: true, subtree: true })
       }
 
@@ -312,7 +312,7 @@ export function apply(ctx) {
       return () => {
         ro.disconnect()
       }
-    }, [env.fullscreen, env.convRoot, mode, dock, clampedSize.width, clampedSize.height, activeLeft, interacting, clearConvRootAttrs])
+    }, [env.fullscreen, env.convRoot, mode, dock, viewport.width, viewport.height, clampedSize.width, clampedSize.height, activeLeft, interacting, clearConvRootAttrs])
 
     // Full cleanup whenever fullscreen closes, convRoot swaps, or plugin unmounts
     React.useEffect(() => {
