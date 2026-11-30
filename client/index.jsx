@@ -309,7 +309,21 @@ export function apply(ctx) {
       const ro = new ResizeObserver(measure)
       ro.observe(el)
 
+      let expandRaf = null
+      if (mode === 'expanded') {
+        expandRaf = requestAnimationFrame(() => {
+          expandRaf = null
+          const scroller = el.querySelector('[data-conversation-scroll]')
+          if (scroller) {
+            const maxTop = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+            if (scroller.scrollTop > maxTop) scroller.scrollTop = maxTop
+          }
+          window.dispatchEvent(new Event('resize'))
+        })
+      }
+
       return () => {
+        if (expandRaf !== null) cancelAnimationFrame(expandRaf)
         ro.disconnect()
       }
     }, [env.fullscreen, env.convRoot, mode, dock, viewport.width, viewport.height, clampedSize.width, clampedSize.height, activeLeft, interacting, clearConvRootAttrs])
@@ -338,7 +352,7 @@ export function apply(ctx) {
         if (menuRef.current?.contains(target) || sessionBtnRef.current?.contains(target)) return
         setMenuOpen(false)
         if (el.contains(target) || target instanceof Element && target.closest(EXEMPT_OUTSIDE_SELECTORS)) {
-          if (modeRef.current === 'compact' && el.contains(target) && target instanceof Element && target.closest('[data-composer-seat]')) {
+          if (modeRef.current === 'compact' && (el.contains(target) || target instanceof Element && target.closest('.dsh-fc-header') && !target.closest('.dsh-fc-actions'))) {
             setMode('expanded')
           }
           return

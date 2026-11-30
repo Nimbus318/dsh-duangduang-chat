@@ -77,4 +77,7 @@ test('dist/client.js bundles cleanly via DSH ModuleLoader without CSS data-theme
   const css = readFileSync(new URL('../client/styles.css', import.meta.url), 'utf8')
   assert.match(bundle, /window\.__ModuleLoader__\.load\(\{id:"dsh-floating-chat"/)
   assert.doesNotMatch(css, /\[data-theme/i)
+  assert.match(css, /-webkit-app-region:\s*no-drag/)
+  assert.match(css, /overflow-y:\s*auto/)
+  assert.match(css, /\[data-dsh-fc-mode="compact"\]\s+\[data-conversation-scroll\]\s*>\s*:not\(\[data-composer-seat\]\)[\s\S]*display:\s*none\s*!important/)
 })
