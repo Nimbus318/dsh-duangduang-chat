@@ -38,8 +38,8 @@ div[data-phase][data-dsh-fc-active="1"] [data-conversation-content] {
   min-height: 0;
   border-bottom-left-radius: 18px;
   border-bottom-right-radius: 18px;
-  --dsh-chat-content-width: min(calc(100% - 24px), var(--dsh-chat-user-width, 880px));
-  --dsh-composer-card-max-width: min(calc(100% - 16px), calc(var(--dsh-chat-user-width, 880px) + 32px));
+  --dsh-chat-content-width: min(calc(100% - 24px), var(--dsh-chat-content-width-resolved, 880px));
+  --dsh-composer-card-max-width: min(calc(100% - 16px), calc(var(--dsh-chat-content-width) + 32px));
   --dsh-composer-side-clearance: 8px;
   --dsh-chat-end-reserve-max: 0px;
   --dsh-chat-end-inset: 0px;
@@ -100,6 +100,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-compos
   margin-top: 0;
   padding: 0;
   background: transparent;
+  --dsh-composer-text-max-height: 112px;
 }
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-seat] div[class*="composerStack"] {
@@ -110,12 +111,6 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-compos
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-seat] div[class*="composerStack"] > :not(:has(textarea, [contenteditable="true"])) {
   display: none;
-}
-
-div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-seat] textarea,
-div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-seat] [contenteditable="true"] {
-  max-height: 112px;
-  overflow-y: auto;
 }
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
