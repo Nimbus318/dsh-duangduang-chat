@@ -29,10 +29,24 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-interacting="1"] {
   transition: none;
 }
 
+div[data-phase][data-dsh-fc-active="1"]:has([data-composer-overlay] :is([role="listbox"], [role="menu"])) {
+  z-index: 77;
+}
+
 div[data-phase][data-dsh-fc-active="1"] header[data-window-drag],
 div[data-phase][data-dsh-fc-active="1"] [data-width-handle],
-div[data-phase][data-dsh-fc-active="1"] [data-composer-dock] {
+div[data-phase="hero"][data-dsh-fc-active="1"] [data-composer-dock],
+div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-composer-dock] {
   display: none !important;
+}
+
+div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-composer-dock] {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  column-gap: 4px;
+  padding: 4px 2px 0;
+  min-height: 0;
+  --dsh-content-font-size-secondary: 11.5px;
 }
 
 div[data-phase][data-dsh-fc-active="1"] [data-conversation-content] {
@@ -48,14 +62,19 @@ div[data-phase][data-dsh-fc-active="1"] [data-conversation-content] {
   --dsh-chat-end-inset: 0px;
 }
 
-div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] {
+div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] {
   overflow: hidden;
 }
 
-div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-conversation-content] {
+div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-conversation-content] {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-composer-overlay] :is([role="listbox"], [role="menu"]) {
+  max-height: min(320px, calc(var(--dsh-fc-h, 480px) - 165px));
+  overflow-y: auto;
 }
 
 div[data-phase][data-dsh-fc-active="1"] [data-conversation-scroll] {
@@ -74,13 +93,17 @@ div[data-phase="active"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [d
 }
 
 div[data-phase][data-dsh-fc-active="1"] [data-composer-seat] {
-  padding: 4px 8px 8px;
+  padding: 4px 8px 6px;
   --dsh-composer-text-max-height: 160px;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--dsw-alias-bg-layer-1, #f6f7f9) 0%, transparent) 0px,
     var(--dsw-alias-bg-layer-1, #f6f7f9) 24px
   );
+}
+
+div[data-phase][data-dsh-fc-active="1"] [data-composer-overlay] {
+  z-index: 80;
 }
 
 div[data-phase][data-dsh-fc-active="1"] [data-composer-card] {
@@ -92,45 +115,33 @@ div[data-phase][data-dsh-fc-active="1"] [data-composer-card] {
   gap: 8px;
 }
 
-/* Blank new-session floating card grows cleanly up to 440px and scrolls if loaded with media; compact mode stays sleek */
+/* Blank new-session & compact pill keep overflow:visible so '+' / '/' / '@' popovers open cleanly above the card */
 div[data-phase="hero"][data-dsh-fc-active="1"],
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] {
   height: auto;
   min-height: 0;
   padding-top: 34px;
   border-radius: 20px;
-}
-
-div[data-phase="hero"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] {
-  max-height: min(440px, calc(100vh - 40px));
+  overflow: visible;
 }
 
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] {
   max-height: min(290px, calc(100vh - 40px));
-  overflow: visible;
 }
 
-div[data-phase="hero"][data-dsh-fc-active="1"][data-dsh-fc-mode="expanded"] [data-conversation-scroll] {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 2px 8px 8px;
-  scrollbar-gutter: auto;
-  justify-content: flex-start;
-}
-
+div[data-phase="hero"][data-dsh-fc-active="1"] [data-conversation-content],
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-content] {
   overflow: visible;
   flex: none;
 }
 
+div[data-phase="hero"][data-dsh-fc-active="1"] [data-conversation-scroll],
 div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-scroll] {
   overflow: visible;
   margin-right: 0;
   padding: 2px 8px 8px;
   scrollbar-gutter: auto;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 div[data-phase="hero"][data-dsh-fc-active="1"] :where([data-composer-seat] [data-chain-overlay-fallback] > div, [data-composer-seat] > [data-slot="conversation.composer"] > div) > :first-child:not(:has(button, [data-composer-card], textarea, [contenteditable="true"])) {
