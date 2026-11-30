@@ -90,9 +90,8 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conver
   justify-content: flex-end;
 }
 
-div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-scroll] > :not([data-composer-seat]),
-div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-scroll] > :not([data-composer-seat]) *,
-div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-slot="conversation.session"] > * {
+div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-conversation-scroll] > :not([data-composer-seat]):not(:has([data-composer-seat])),
+div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="compact"] [data-slot="conversation.session"] > :not([data-composer-seat]):not(:has([data-composer-seat])) {
   display: none !important;
 }
 

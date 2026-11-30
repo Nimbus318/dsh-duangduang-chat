@@ -234,12 +234,15 @@ export function apply(ctx) {
         const vw = window.innerWidth || 1440
         const vh = window.innerHeight || 900
         setViewport(prev => (prev.width === vw && prev.height === vh ? prev : { width: vw, height: vh }))
-        setSize(cur => clampFloatingRect({
-          width: cur.width,
-          height: cur.height,
-          viewportWidth: vw,
-          viewportHeight: vh,
-        }))
+        setSize(cur => {
+          const next = clampFloatingRect({
+            width: cur.width,
+            height: cur.height,
+            viewportWidth: vw,
+            viewportHeight: vh,
+          })
+          return next.width === cur.width && next.height === cur.height ? cur : next
+        })
       }
       window.addEventListener('resize', onResize)
       return () => {
@@ -318,7 +321,6 @@ export function apply(ctx) {
             const maxTop = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
             if (scroller.scrollTop > maxTop) scroller.scrollTop = maxTop
           }
-          window.dispatchEvent(new Event('resize'))
         })
       }
 
