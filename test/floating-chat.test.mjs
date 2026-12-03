@@ -237,14 +237,22 @@ test('center-docked resize anchors opposite edge during drag and springs cleanly
   }
 })
 
-test('DSH-native auto-wake detects draft/reference/attachment insertions without cross-plugin events', () => {
+test('DSH-native auto-wake detects draft/reference/attachment insertions, replacements, and clears accurately', () => {
   const empty = snapshotInputSignal({ draftRev: 1, draft: '', occurrences: [], attachmentIds: [] })
   const withRef = snapshotInputSignal({ draftRev: 2, draft: '', occurrences: [{ ref: '@file' }], attachmentIds: [] })
-  const withText = snapshotInputSignal({ draftRev: 3, draft: '看看这份简历', occurrences: [{ ref: '@file' }], attachmentIds: [] })
-  const cleared = snapshotInputSignal({ draftRev: 4, draft: '', occurrences: [], attachmentIds: [] })
+  const withText = snapshotInputSignal({ draftRev: 3, draft: '请先结合这份简历和方向聊几句生成初稿，梳理核心亮点并列出待补充信息', occurrences: [{ ref: '@file' }], attachmentIds: [] })
+  const replacedShorter = snapshotInputSignal({ draftRev: 4, draft: '请先导入这份简历并提取核心经历与技术栈', occurrences: [{ ref: '@file' }], attachmentIds: [] })
+  const replacedEqual = snapshotInputSignal({ draftRev: 5, draft: '请先对比这份岗位并总结核心差距与建议', occurrences: [{ ref: '@file' }], attachmentIds: [] })
+  const withAttachmentSameRev = snapshotInputSignal({ draftRev: 5, draft: replacedEqual.draft, occurrences: [{ ref: '@file' }], attachmentIds: ['att-1'] })
+  const backgroundTrim = snapshotInputSignal({ draftRev: 6, draft: '总结核心差距与建议', occurrences: [{ ref: '@file' }], attachmentIds: ['att-1'] })
+  const cleared = snapshotInputSignal({ draftRev: 7, draft: '', occurrences: [], attachmentIds: [] })
 
   assert.equal(shouldWakeOnInputChange(empty, withRef), true)
   assert.equal(shouldWakeOnInputChange(withRef, withText), true)
+  assert.equal(shouldWakeOnInputChange(withText, replacedShorter), true)
+  assert.equal(shouldWakeOnInputChange(replacedShorter, replacedEqual), true)
+  assert.equal(shouldWakeOnInputChange(replacedEqual, withAttachmentSameRev), true)
+  assert.equal(shouldWakeOnInputChange(withAttachmentSameRev, backgroundTrim), false)
   assert.equal(shouldWakeOnInputChange(withText, cleared), false)
   assert.equal(shouldWakeOnInputChange(empty, empty), false)
 
@@ -321,6 +329,8 @@ test('dist/client.js bundles cleanly with zero third-plugin coupling and strict 
   assert.match(css, /\.dsh-fc-split-divider[\s\S]*opacity:\s*0[\s\S]*translateX\(-7\.25px\)/)
   assert.match(css, /\.dsh-fc-split-btn:hover \.dsh-fc-split-divider/)
   assert.match(css, /touch-action:\s*none/)
+  assert.match(css, /\[data-dsh-fc-mode="minimized"\][\s\S]*clip-path:\s*inset\(100%\)/)
+  assert.doesNotMatch(css, /\[data-dsh-fc-mode="minimized"\][\s\S]*visibility:\s*hidden/)
   assert.match(css, /prefers-reduced-motion:\s*reduce/)
 
   assert.match(indexSrc, /'bottom-center':\s*'正下方'/)

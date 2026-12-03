@@ -44,13 +44,16 @@ export function snapshotInputSignal(snap) {
 
 export function shouldWakeOnInputChange(prev, next) {
   if (!prev || !next) return false
+  // Attachments and reference chips can update independently of Lexical's draftRev
+  if (next.attLen > prev.attLen) return true
+  if (next.occLen > prev.occLen) return true
   const revAdvanced = next.draftRev > prev.draftRev || (next.draftRev === 0 && prev.draftRev === 0)
   if (!revAdvanced) return false
-  if (next.occLen > prev.occLen) return true
-  if (next.attLen > prev.attLen) return true
-  if (next.draft.length > prev.draft.length) return true
-  if (next.draft.trim().length > 0 && next.draft !== prev.draft && prev.draft.trim().length === 0) return true
-  return false
+  const nextTrimmed = next.draft.trim()
+  if (nextTrimmed.length === 0 || next.draft === prev.draft) return false
+  // Ignore pure substring deletions (e.g. background draft cleanup), but wake on any insert or replacement
+  if (next.draft.length < prev.draft.length && prev.draft.includes(nextTrimmed)) return false
+  return true
 }
 
 export function shouldWakeOnSessionSwitch(prevSid, nextSid, nextSignal) {

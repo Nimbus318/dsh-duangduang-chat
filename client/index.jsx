@@ -292,7 +292,12 @@ export function apply(ctx) {
         return undefined
       }
 
-      if (mode === 'minimized') spring.stop(true)
+      if (mode === 'minimized') {
+        spring.stop(true)
+        if (typeof document !== 'undefined' && el.contains(document.activeElement)) {
+          try { document.activeElement?.blur?.() } catch {}
+        }
+      }
 
       el.setAttribute('data-dsh-fc-active', '1')
       el.setAttribute('data-dsh-fc-mode', mode)
@@ -407,7 +412,13 @@ export function apply(ctx) {
         if (modeRef.current === 'expanded') setMode('compact')
       }
       const onFocusIn = () => {
-        if (modeRef.current === 'compact') setMode('expanded')
+        if (modeRef.current === 'expanded') return
+        setMenuOpen(false)
+        if (modeRef.current === 'minimized') {
+          pendingRestoreSpringRef.current = true
+          pendingFocusComposerRef.current = true
+        }
+        setMode('expanded')
       }
       document.addEventListener('pointerdown', onPointerDown, true)
       el.addEventListener('focusin', onFocusIn)
