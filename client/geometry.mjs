@@ -4,14 +4,13 @@ export const DEFAULT_DOCK = 'bottom-right'
 export const DEFAULT_WIDTH = 420
 export const DEFAULT_HEIGHT = 480
 export const EDGE_MARGIN = 16
-export const MIN_SPRING_EDGE_MARGIN = 4
 export const TOP_CLEARANCE = 72
 export const MIN_WIDTH = 340
 export const MIN_HEIGHT = 280
 
 export const SPRING_DEFAULTS = Object.freeze({
-  stiffness: 320,
-  damping: 21.5,
+  stiffness: 300,
+  damping: 18.5,
   mass: 1,
   precisionPos: 0.35,
   precisionVel: 5,
@@ -33,9 +32,24 @@ export function clampFloatingRect({
   return { width: w, height: h }
 }
 
-export function resolveSnapDock(centerX, viewportWidth = 1440) {
+export function resolveSnapDock(centerX, viewportWidth = 1440, width = 0, currentDock = DEFAULT_DOCK) {
   const vw = Math.max(1, Number(viewportWidth) || 1440)
-  const ratio = Number(centerX) / vw
+  const cx = Number(centerX) || 0
+  const w = Number(width) || 0
+  if (w > 0) {
+    const leftDockCenter = computeFloatingLeft({ dock: 'bottom-left', width: w, viewportWidth: vw }) + w / 2
+    const centerDockCenter = computeFloatingLeft({ dock: 'bottom-center', width: w, viewportWidth: vw }) + w / 2
+    const rightDockCenter = computeFloatingLeft({ dock: 'bottom-right', width: w, viewportWidth: vw }) + w / 2
+    if (rightDockCenter - leftDockCenter < 2) {
+      return DOCK_POSITIONS.includes(currentDock) ? currentDock : DEFAULT_DOCK
+    }
+    const leftThreshold = (leftDockCenter + centerDockCenter) / 2
+    const rightThreshold = (centerDockCenter + rightDockCenter) / 2
+    if (cx < leftThreshold) return 'bottom-left'
+    if (cx > rightThreshold) return 'bottom-right'
+    return 'bottom-center'
+  }
+  const ratio = cx / vw
   if (ratio < 1 / 3) return 'bottom-left'
   if (ratio > 2 / 3) return 'bottom-right'
   return 'bottom-center'
@@ -105,6 +119,27 @@ export function computeResize({
     nextH = h0 - dy
   }
 
+  // Center dock resizes symmetrically around viewport center so the grabbed edge tracks cursor 1:1
+  // while keeping the floating dialog strictly centered on every frame.
+  if (dock === 'bottom-center') {
+    if (edge === 'left' || edge === 'top-left') {
+      nextW = w0 - 2 * dx
+    } else if (edge === 'right' || edge === 'top-right') {
+      nextW = w0 + 2 * dx
+    }
+    const clamped = clampFloatingRect({
+      width: nextW,
+      height: nextH,
+      viewportWidth: vw,
+      viewportHeight: vh,
+    })
+    return {
+      left: computeFloatingLeft({ dock: 'bottom-center', width: clamped.width, viewportWidth: vw }),
+      width: clamped.width,
+      height: clamped.height,
+    }
+  }
+
   if (edge === 'left' || edge === 'top-left') {
     nextLeft = Math.max(EDGE_MARGIN, Math.min(right0 - MIN_WIDTH, left0 + dx))
     nextW = right0 - nextLeft
@@ -133,21 +168,6 @@ export function rubberBand(offset, limit = 36) {
   if (abs === 0) return 0
   const damped = (abs * cap) / (abs + cap)
   return n < 0 ? -damped : damped
-}
-
-export function softClamp(value, minHard, maxHard, softZone = 8) {
-  const v = Number(value) || 0
-  const lo = Math.min(minHard, maxHard)
-  const hi = Math.max(minHard, maxHard)
-  const zone = Math.max(0, Number(softZone) || 0)
-  if (zone === 0 || lo + zone >= hi - zone) {
-    return Math.max(lo, Math.min(hi, v))
-  }
-  const softLo = lo + zone
-  const softHi = hi - zone
-  if (v < softLo) return softLo - rubberBand(softLo - v, zone)
-  if (v > softHi) return softHi + rubberBand(v - softHi, zone)
-  return v
 }
 
 export function computeDraggedPosition({
@@ -184,17 +204,6 @@ export function computeDraggedPosition({
   else if (rawBottom > maxBottom) bottom = maxBottom + rubberBand(rawBottom - maxBottom, rubberLimit)
 
   return { left, bottom }
-}
-
-export function resolveReleaseDock({
-  centerX = 0,
-  vx = 0,
-  viewportWidth = 1440,
-} = {}) {
-  const vw = Math.max(1, Number(viewportWidth) || 1440)
-  const maxProjection = vw * 0.26
-  const projectedOffset = Math.max(-maxProjection, Math.min(maxProjection, (Number(vx) || 0) * 0.13))
-  return resolveSnapDock((Number(centerX) || 0) + projectedOffset, vw)
 }
 
 export function stepSpring1D(pos, vel, target, dtSec, config = SPRING_DEFAULTS) {

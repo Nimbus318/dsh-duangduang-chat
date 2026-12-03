@@ -11,10 +11,7 @@ import {
   DEFAULT_WIDTH,
   DOCK_POSITIONS,
   EDGE_MARGIN,
-  MIN_SPRING_EDGE_MARGIN,
-  resolveReleaseDock,
   resolveSnapDock,
-  softClamp,
   SPRING_DEFAULTS,
   stepSpring2D,
 } from './geometry.mjs'
@@ -294,11 +291,11 @@ export function apply(ctx) {
       const sp = springRef.current
       const vw = (typeof window !== 'undefined' && window.innerWidth) || viewport.width || 1440
       const vh = (typeof window !== 'undefined' && window.innerHeight) || viewport.height || 900
-      const maxX = Math.max(MIN_SPRING_EDGE_MARGIN, vw - sp.width - MIN_SPRING_EDGE_MARGIN)
-      const maxY = Math.max(MIN_SPRING_EDGE_MARGIN, vh - sp.height - MIN_SPRING_EDGE_MARGIN)
+      const maxX = Math.max(0, vw - sp.width)
+      const maxY = Math.max(0, vh - sp.height)
       return {
-        x: softClamp(sp.x, MIN_SPRING_EDGE_MARGIN, maxX, 8),
-        y: softClamp(sp.y, MIN_SPRING_EDGE_MARGIN, maxY, 8),
+        x: Math.max(0, Math.min(maxX, sp.x)),
+        y: Math.max(0, Math.min(maxY, sp.y)),
       }
     }, [viewport.width, viewport.height])
 
@@ -473,6 +470,7 @@ export function apply(ctx) {
 
       sync()
       const onResize = () => {
+        gestureCleanupRef.current?.()
         stopSpring(true)
         sync()
         const vw = window.innerWidth || 1440
@@ -546,6 +544,10 @@ export function apply(ctx) {
       el.style.setProperty('--dsh-fc-h', `${clampedSize.height}px`)
       el.style.setProperty('--dsh-fc-left', `${Math.round(activeLeft)}px`)
       el.style.setProperty('--dsh-fc-bottom', `${EDGE_MARGIN}px`)
+      if (chromeElRef.current) {
+        chromeElRef.current.style.left = `${Math.round(activeLeft)}px`
+        chromeElRef.current.style.bottom = `${EDGE_MARGIN}px`
+      }
 
       const measure = () => {
         const w = Math.round(el.offsetWidth || clampedSize.width)
@@ -713,10 +715,10 @@ export function apply(ctx) {
       const captureTarget = event.currentTarget
       try { captureTarget?.setPointerCapture?.(event.pointerId) } catch {}
 
-      const cleanup = () => {
+      const cleanup = (clearTransform = true) => {
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', onUp)
-        window.removeEventListener('pointercancel', onUp)
+        window.removeEventListener('pointercancel', onCancel)
         try {
           if (captureTarget?.hasPointerCapture?.(event.pointerId)) captureTarget.releasePointerCapture(event.pointerId)
         } catch {}
@@ -724,10 +726,11 @@ export function apply(ctx) {
         setInteracting(false)
         setDragging(false)
         setDragHoverDock(null)
+        if (clearTransform) applyVisualTransform(0, 0)
       }
 
       const onMove = ev => {
-        if (!envRef.current?.fullscreen) { cleanup(); return }
+        if (!envRef.current?.fullscreen) { cleanup(true); return }
         const dx = ev.clientX - startX
         const dy = ev.clientY - startY
 
@@ -737,6 +740,8 @@ export function apply(ctx) {
         }
         if (!dragMoved) return
 
+        const liveVw = window.innerWidth || vw
+        const liveVh = window.innerHeight || vh
         const now = performance.now()
         const dt = (now - lastMoveTs) / 1000
         if (dt > 0.002) {
@@ -757,26 +762,50 @@ export function apply(ctx) {
           dy,
           width: boxW,
           height: boxH,
-          viewportWidth: vw,
-          viewportHeight: vh,
+          viewportWidth: liveVw,
+          viewportHeight: liveVh,
         })
         curLeft = nextPos.left
         curBottom = nextPos.bottom
         applyVisualTransform(curLeft - anchorLeft, anchorBottom - curBottom)
 
-        liveDock = resolveSnapDock(curLeft + boxW / 2, vw)
+        liveDock = resolveSnapDock(curLeft + boxW / 2, liveVw, boxW, dock)
         setDragHoverDock(prev => (prev === liveDock ? prev : liveDock))
       }
 
-      const onUp = () => {
+      const onCancel = () => {
         const commit = Boolean(envRef.current?.fullscreen)
-        cleanup()
+        cleanup(false)
         if (!commit) {
           applyVisualTransform(0, 0)
           return
         }
+        const liveVw = window.innerWidth || vw
+        const origLeft = computeFloatingLeft({ dock, width: boxW, viewportWidth: liveVw })
+        launchSpring({
+          fromX: curLeft,
+          fromY: curBottom,
+          toX: origLeft,
+          toY: EDGE_MARGIN,
+          vx: 0,
+          vy: 0,
+          width: boxW,
+          height: boxH,
+          anchorX: origLeft,
+          anchorY: EDGE_MARGIN,
+        })
+      }
+
+      const onUp = () => {
+        const commit = Boolean(envRef.current?.fullscreen)
+        cleanup(false)
+        if (!commit) {
+          applyVisualTransform(0, 0)
+          return
+        }
+        const liveVw = window.innerWidth || vw
         if (!dragMoved) {
-          const targetLeft = computeFloatingLeft({ dock, width: boxW, viewportWidth: vw })
+          const targetLeft = computeFloatingLeft({ dock, width: boxW, viewportWidth: liveVw })
           if (Math.abs(startLeft - targetLeft) > 0.5 || Math.abs(startBottom - EDGE_MARGIN) > 0.5) {
             launchSpring({
               fromX: startLeft,
@@ -803,12 +832,9 @@ export function apply(ctx) {
         const releaseVx = Math.max(-MAX_RELEASE_VELOCITY, Math.min(MAX_RELEASE_VELOCITY, velX * decay))
         const releaseVy = Math.max(-MAX_RELEASE_VELOCITY, Math.min(MAX_RELEASE_VELOCITY, velY * decay))
 
-        const nextDock = resolveReleaseDock({
-          centerX: curLeft + boxW / 2,
-          vx: releaseVx,
-          viewportWidth: vw,
-        })
-        const targetLeft = computeFloatingLeft({ dock: nextDock, width: boxW, viewportWidth: vw })
+        // Preview and release share the exact same dock resolution so drop target always matches highlight
+        const nextDock = resolveSnapDock(curLeft + boxW / 2, liveVw, boxW, dock)
+        const targetLeft = computeFloatingLeft({ dock: nextDock, width: boxW, viewportWidth: liveVw })
         setResizeLeft(null)
         setDock(nextDock)
         launchSpring({
@@ -828,10 +854,11 @@ export function apply(ctx) {
       gestureCleanupRef.current = cleanup
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
-      window.addEventListener('pointercancel', onUp)
+      window.addEventListener('pointercancel', onCancel)
     }
 
-    // 5-edge resize pointer capture + rAF, with adaptive spring recentering back to active dock on release
+    // 5-edge resize pointer capture + rAF: bottom-center resizes symmetrically every frame;
+    // outer-edge drag on side docks springs cleanly back to the dock edge on release.
     const startEdgeResize = (edge, event) => {
       if (event.button !== 0) return
       event.preventDefault()
@@ -867,18 +894,19 @@ export function apply(ctx) {
         })
         latestResized = next
         setSize({ width: next.width, height: next.height })
-        setResizeLeft(next.left)
+        setResizeLeft(dock === 'bottom-center' ? null : next.left)
       }
 
       const cleanup = () => {
         if (raf !== null) { cancelAnimationFrame(raf); raf = null }
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', onUp)
-        window.removeEventListener('pointercancel', onUp)
+        window.removeEventListener('pointercancel', onCancel)
         try {
           if (captureTarget?.hasPointerCapture?.(event.pointerId)) captureTarget.releasePointerCapture(event.pointerId)
         } catch {}
         if (gestureCleanupRef.current === cleanup) gestureCleanupRef.current = null
+        setResizeLeft(null)
         setInteracting(false)
       }
 
@@ -892,11 +920,13 @@ export function apply(ctx) {
           })
         }
       }
+      const onCancel = () => {
+        cleanup()
+      }
       const onUp = ev => {
         const active = Boolean(envRef.current?.fullscreen)
         if (active) applyResize(ev)
         cleanup()
-        setResizeLeft(null)
         if (!active) return
         const finalVw = window.innerWidth || vw0
         const targetLeft = computeFloatingLeft({ dock, width: latestResized.width, viewportWidth: finalVw })
@@ -919,7 +949,7 @@ export function apply(ctx) {
       gestureCleanupRef.current = cleanup
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
-      window.addEventListener('pointercancel', onUp)
+      window.addEventListener('pointercancel', onCancel)
     }
 
     const handleExitFullscreen = () => {

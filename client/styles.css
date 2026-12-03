@@ -250,6 +250,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
   background: transparent;
   cursor: grab;
   user-select: none;
+  touch-action: none;
   font-family: var(--dsw-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
   color: var(--dsw-alias-label-primary, #17191c);
 }
@@ -380,6 +381,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
   pointer-events: auto;
   position: absolute;
   z-index: 2;
+  touch-action: none;
 }
 
 .dsh-fc-resize[data-edge="top"] {
