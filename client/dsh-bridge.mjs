@@ -42,6 +42,15 @@ export function snapshotInputSignal(snap) {
   }
 }
 
+function isPureDeletion(prevText, nextText) {
+  if (nextText.length >= prevText.length) return false
+  let prefix = 0
+  while (prefix < nextText.length && prevText[prefix] === nextText[prefix]) prefix += 1
+  let suffix = 0
+  while (suffix < nextText.length - prefix && prevText[prevText.length - 1 - suffix] === nextText[nextText.length - 1 - suffix]) suffix += 1
+  return prefix + suffix >= nextText.length
+}
+
 export function shouldWakeOnInputChange(prev, next) {
   if (!prev || !next) return false
   // Attachments and reference chips can update independently of Lexical's draftRev
@@ -49,10 +58,10 @@ export function shouldWakeOnInputChange(prev, next) {
   if (next.occLen > prev.occLen) return true
   const revAdvanced = next.draftRev > prev.draftRev || (next.draftRev === 0 && prev.draftRev === 0)
   if (!revAdvanced) return false
-  const nextTrimmed = next.draft.trim()
-  if (nextTrimmed.length === 0 || next.draft === prev.draft) return false
-  // Ignore pure substring deletions (e.g. background draft cleanup), but wake on any insert or replacement
-  if (next.draft.length < prev.draft.length && prev.draft.includes(nextTrimmed)) return false
+  const normNext = next.draft.replace(/\s+/gu, ' ').trim()
+  if (normNext.length === 0 || next.draft === prev.draft) return false
+  const normPrev = prev.draft.replace(/\s+/gu, ' ').trim()
+  if (isPureDeletion(normPrev, normNext)) return false
   return true
 }
 

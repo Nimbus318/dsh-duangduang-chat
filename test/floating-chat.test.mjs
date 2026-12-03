@@ -253,6 +253,13 @@ test('DSH-native auto-wake detects draft/reference/attachment insertions, replac
   assert.equal(shouldWakeOnInputChange(replacedShorter, replacedEqual), true)
   assert.equal(shouldWakeOnInputChange(replacedEqual, withAttachmentSameRev), true)
   assert.equal(shouldWakeOnInputChange(withAttachmentSameRev, backgroundTrim), false)
+  assert.equal(
+    shouldWakeOnInputChange(
+      snapshotInputSignal({ draftRev: 1, draft: 'Review old code' }),
+      snapshotInputSignal({ draftRev: 2, draft: 'Review code' }),
+    ),
+    false,
+  )
   assert.equal(shouldWakeOnInputChange(withText, cleared), false)
   assert.equal(shouldWakeOnInputChange(empty, empty), false)
 
