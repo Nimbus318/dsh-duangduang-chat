@@ -13,7 +13,17 @@
     "src",
     "dist",
     "cordis.patch.yml",
+    "LICENSE",
     "README.md"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "floating-chat",
+    "duangduang",
+    "spring-physics",
+    "sidebar"
   ],
   "engines": {
     "dsh": ">=0.2.3-alpha.3 <0.3.0",

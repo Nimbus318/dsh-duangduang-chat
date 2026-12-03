@@ -295,6 +295,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 140ms ease;
 }
 
 .dsh-fc-session-btn:hover {
@@ -425,6 +426,17 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
 }
 
 /* Recent Sessions Dropdown Portal */
+@keyframes dsh-fc-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .dsh-fc-menu {
   position: fixed;
   z-index: 95;
@@ -441,6 +453,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
   flex-direction: column;
   gap: 2px;
   font-family: var(--dsw-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  animation: dsh-fc-menu-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 .dsh-fc-menu-item {
@@ -457,6 +470,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
   font-size: 12.5px;
   text-align: left;
   cursor: pointer;
+  transition: background-color 130ms ease;
 }
 
 .dsh-fc-menu-item:hover {
@@ -550,7 +564,7 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
   height: 46px;
   border-radius: 999px;
   border: 1px solid var(--dsw-alias-border-l3, rgba(23, 25, 28, 0.14));
-  background: var(--dsw-alias-bg-base, #ffffff);
+  background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, #ffffff));
   color: var(--dsw-alias-label-secondary, #5c6370);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.06);
   display: inline-flex;
@@ -573,7 +587,8 @@ div[data-phase][data-dsh-fc-active="1"][data-dsh-fc-mode="minimized"] {
 
 @media (prefers-reduced-motion: reduce) {
   .dsh-fc-snap-grid,
-  .dsh-fc-bubble {
+  .dsh-fc-bubble,
+  .dsh-fc-menu {
     animation: none;
   }
   .dsh-fc-snap-zone,
