@@ -4,9 +4,19 @@ export const DEFAULT_DOCK = 'bottom-right'
 export const DEFAULT_WIDTH = 420
 export const DEFAULT_HEIGHT = 480
 export const EDGE_MARGIN = 16
+export const MIN_SPRING_EDGE_MARGIN = 4
 export const TOP_CLEARANCE = 72
 export const MIN_WIDTH = 340
 export const MIN_HEIGHT = 280
+
+export const SPRING_DEFAULTS = Object.freeze({
+  stiffness: 320,
+  damping: 21.5,
+  mass: 1,
+  precisionPos: 0.35,
+  precisionVel: 5,
+  maxStepSec: 0.004,
+})
 
 export function clampFloatingRect({
   width = DEFAULT_WIDTH,
@@ -113,5 +123,116 @@ export function computeResize({
     left: clampFloatingLeft({ left: nextLeft, width: clamped.width, viewportWidth: vw }),
     width: clamped.width,
     height: clamped.height,
+  }
+}
+
+export function rubberBand(offset, limit = 36) {
+  const n = Number(offset) || 0
+  const cap = Math.max(1, Number(limit) || 36)
+  const abs = Math.abs(n)
+  if (abs === 0) return 0
+  const damped = (abs * cap) / (abs + cap)
+  return n < 0 ? -damped : damped
+}
+
+export function softClamp(value, minHard, maxHard, softZone = 8) {
+  const v = Number(value) || 0
+  const lo = Math.min(minHard, maxHard)
+  const hi = Math.max(minHard, maxHard)
+  const zone = Math.max(0, Number(softZone) || 0)
+  if (zone === 0 || lo + zone >= hi - zone) {
+    return Math.max(lo, Math.min(hi, v))
+  }
+  const softLo = lo + zone
+  const softHi = hi - zone
+  if (v < softLo) return softLo - rubberBand(softLo - v, zone)
+  if (v > softHi) return softHi + rubberBand(v - softHi, zone)
+  return v
+}
+
+export function computeDraggedPosition({
+  startLeft = EDGE_MARGIN,
+  startBottom = EDGE_MARGIN,
+  dx = 0,
+  dy = 0,
+  width = DEFAULT_WIDTH,
+  height = DEFAULT_HEIGHT,
+  viewportWidth = 1440,
+  viewportHeight = 900,
+  margin = EDGE_MARGIN,
+  rubberLimit = 36,
+} = {}) {
+  const vw = Math.max(380, Number(viewportWidth) || 1440)
+  const vh = Math.max(360, Number(viewportHeight) || 900)
+  const w = Math.min(vw - margin * 2, Math.max(MIN_WIDTH, Number(width) || DEFAULT_WIDTH))
+  const h = Math.max(1, Number(height) || DEFAULT_HEIGHT)
+
+  const minLeft = margin
+  const maxLeft = Math.max(margin, vw - w - margin)
+  const minBottom = margin
+  const maxBottom = Math.max(margin, vh - h - margin)
+
+  const rawLeft = (Number(startLeft) || 0) + (Number(dx) || 0)
+  const rawBottom = (Number(startBottom) || margin) - (Number(dy) || 0)
+
+  let left = rawLeft
+  if (rawLeft < minLeft) left = minLeft - rubberBand(minLeft - rawLeft, rubberLimit)
+  else if (rawLeft > maxLeft) left = maxLeft + rubberBand(rawLeft - maxLeft, rubberLimit)
+
+  let bottom = rawBottom
+  if (rawBottom < minBottom) bottom = minBottom - rubberBand(minBottom - rawBottom, rubberLimit)
+  else if (rawBottom > maxBottom) bottom = maxBottom + rubberBand(rawBottom - maxBottom, rubberLimit)
+
+  return { left, bottom }
+}
+
+export function resolveReleaseDock({
+  centerX = 0,
+  vx = 0,
+  viewportWidth = 1440,
+} = {}) {
+  const vw = Math.max(1, Number(viewportWidth) || 1440)
+  const maxProjection = vw * 0.26
+  const projectedOffset = Math.max(-maxProjection, Math.min(maxProjection, (Number(vx) || 0) * 0.13))
+  return resolveSnapDock((Number(centerX) || 0) + projectedOffset, vw)
+}
+
+export function stepSpring1D(pos, vel, target, dtSec, config = SPRING_DEFAULTS) {
+  const stiffness = Number(config?.stiffness) || SPRING_DEFAULTS.stiffness
+  const damping = Number(config?.damping) || SPRING_DEFAULTS.damping
+  const mass = Number(config?.mass) || SPRING_DEFAULTS.mass
+  const precisionPos = Number(config?.precisionPos) ?? SPRING_DEFAULTS.precisionPos
+  const precisionVel = Number(config?.precisionVel) ?? SPRING_DEFAULTS.precisionVel
+  const maxStepSec = Number(config?.maxStepSec) || SPRING_DEFAULTS.maxStepSec
+
+  const totalDt = Math.max(0, Math.min(0.05, Number(dtSec) || 0))
+  let x = Number(pos) || 0
+  let v = Number(vel) || 0
+  const goal = Number(target) || 0
+
+  if (totalDt > 0) {
+    const steps = Math.max(1, Math.ceil(totalDt / maxStepSec))
+    const h = totalDt / steps
+    for (let i = 0; i < steps; i += 1) {
+      const a = (-stiffness * (x - goal) - damping * v) / mass
+      v += a * h
+      x += v * h
+    }
+  }
+
+  const settled = Math.abs(x - goal) <= precisionPos && Math.abs(v) <= precisionVel
+  if (settled) return { pos: goal, vel: 0, settled: true }
+  return { pos: x, vel: v, settled: false }
+}
+
+export function stepSpring2D(state, target, dtSec, config = SPRING_DEFAULTS) {
+  const sx = stepSpring1D(state?.x, state?.vx, target?.x, dtSec, config)
+  const sy = stepSpring1D(state?.y, state?.vy, target?.y, dtSec, config)
+  return {
+    x: sx.pos,
+    y: sy.pos,
+    vx: sx.vel,
+    vy: sy.vel,
+    settled: sx.settled && sy.settled,
   }
 }
