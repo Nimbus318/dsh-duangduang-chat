@@ -857,8 +857,8 @@ export function apply(ctx) {
       window.addEventListener('pointercancel', onCancel)
     }
 
-    // 5-edge resize pointer capture + rAF: bottom-center resizes symmetrically every frame;
-    // outer-edge drag on side docks springs cleanly back to the dock edge on release.
+    // 5-edge resize pointer capture + rAF: opposite edge stays anchored during drag,
+    // then springs cleanly back to the active dock (e.g. dead-center for bottom-center) on release.
     const startEdgeResize = (edge, event) => {
       if (event.button !== 0) return
       event.preventDefault()
@@ -894,7 +894,7 @@ export function apply(ctx) {
         })
         latestResized = next
         setSize({ width: next.width, height: next.height })
-        setResizeLeft(dock === 'bottom-center' ? null : next.left)
+        setResizeLeft(next.left)
       }
 
       const cleanup = () => {
@@ -920,14 +920,7 @@ export function apply(ctx) {
           })
         }
       }
-      const onCancel = () => {
-        cleanup()
-      }
-      const onUp = ev => {
-        const active = Boolean(envRef.current?.fullscreen)
-        if (active) applyResize(ev)
-        cleanup()
-        if (!active) return
+      const springToDock = () => {
         const finalVw = window.innerWidth || vw0
         const targetLeft = computeFloatingLeft({ dock, width: latestResized.width, viewportWidth: finalVw })
         if (Math.abs(latestResized.left - targetLeft) > 0.5) {
@@ -945,6 +938,17 @@ export function apply(ctx) {
             anchorY: EDGE_MARGIN,
           })
         }
+      }
+      const onCancel = () => {
+        const active = Boolean(envRef.current?.fullscreen)
+        cleanup()
+        if (active) springToDock()
+      }
+      const onUp = ev => {
+        const active = Boolean(envRef.current?.fullscreen)
+        if (active) applyResize(ev)
+        cleanup()
+        if (active) springToDock()
       }
       gestureCleanupRef.current = cleanup
       window.addEventListener('pointermove', onMove)

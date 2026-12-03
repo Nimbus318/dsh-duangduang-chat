@@ -119,27 +119,6 @@ export function computeResize({
     nextH = h0 - dy
   }
 
-  // Center dock resizes symmetrically around viewport center so the grabbed edge tracks cursor 1:1
-  // while keeping the floating dialog strictly centered on every frame.
-  if (dock === 'bottom-center') {
-    if (edge === 'left' || edge === 'top-left') {
-      nextW = w0 - 2 * dx
-    } else if (edge === 'right' || edge === 'top-right') {
-      nextW = w0 + 2 * dx
-    }
-    const clamped = clampFloatingRect({
-      width: nextW,
-      height: nextH,
-      viewportWidth: vw,
-      viewportHeight: vh,
-    })
-    return {
-      left: computeFloatingLeft({ dock: 'bottom-center', width: clamped.width, viewportWidth: vw }),
-      width: clamped.width,
-      height: clamped.height,
-    }
-  }
-
   if (edge === 'left' || edge === 'top-left') {
     nextLeft = Math.max(EDGE_MARGIN, Math.min(right0 - MIN_WIDTH, left0 + dx))
     nextW = right0 - nextLeft

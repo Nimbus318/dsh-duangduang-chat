@@ -55,7 +55,7 @@ test('computeBubblePosition anchors minimized bubble to active dock edge', () =>
   assert.deepEqual(computeBubblePosition({ dock: 'bottom-right', viewportWidth: 1440 }), { left: 1378, bottom: 16 })
 })
 
-test('computeResize supports all 5 edges with anchored side docks and symmetric live-centered bottom-center', () => {
+test('computeResize supports all 5 edges while anchoring the opposite edge cleanly', () => {
   const start = { width: 420, height: 480 }
   assert.deepEqual(computeResize({ edge: 'left', dock: 'bottom-right', startRect: start, dx: -80, dy: 0 }), {
     left: 924,
@@ -82,10 +82,9 @@ test('computeResize supports all 5 edges with anchored side docks and symmetric 
     width: 480,
     height: 510,
   })
-  // Center dock keeps dead center on every frame while dragged edge tracks cursor 1:1
   assert.deepEqual(computeResize({ edge: 'right', dock: 'bottom-center', startRect: start, dx: 25, dy: 0 }), {
-    left: 485,
-    width: 470,
+    left: 510,
+    width: 445,
     height: 480,
   })
   assert.equal(clampFloatingLeft({ left: 1004, width: 420, viewportWidth: 1000 }), 564)
@@ -156,17 +155,14 @@ test('stepSpring2D produces full lively vertical and horizontal overshoot and se
   assert.equal(state.y, target.y)
 })
 
-test('center-docked resize stays strictly centered during drag across all 4 horizontal edges', () => {
+test('center-docked resize anchors opposite edge during drag and springs cleanly back to center on release', () => {
   const vw = 1440
   const start = { left: 510, width: 420, height: 480 }
-  for (const [edge, dx, dy] of [['left', -70, 0], ['right', 70, 0], ['top-left', -60, -40], ['top-right', 60, -50], ['left', 30, 0]]) {
+  for (const [edge, dx, dy] of [['left', -120, 0], ['right', 140, 0], ['top-left', -90, -40], ['top-right', 110, -50], ['left', 60, 0]]) {
     const resized = computeResize({ edge, dock: 'bottom-center', startRect: start, dx, dy, viewportWidth: vw, viewportHeight: 900 })
-    assert.ok(Math.abs((resized.left + resized.width / 2) - vw / 2) <= 0.5, `edge=${edge} must stay centered during drag`)
-    if (edge === 'right' || edge === 'top-right') {
-      assert.equal(resized.left + resized.width, 930 + dx, `edge=${edge} right border should track cursor 1:1`)
-    } else {
-      assert.equal(resized.left, 510 + dx, `edge=${edge} left border should track cursor 1:1`)
-    }
+    const recenteredLeft = computeFloatingLeft({ dock: 'bottom-center', width: resized.width, viewportWidth: vw })
+    assert.ok(Math.abs((recenteredLeft + resized.width / 2) - vw / 2) <= 0.5, `edge=${edge} release target must be dead center`)
+    assert.notEqual(resized.left, recenteredLeft, `edge=${edge} anchors opposite edge during drag before springing back to center`)
   }
 })
 
