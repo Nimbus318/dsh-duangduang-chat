@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.22.0
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Build client bundle
+        run: npm run build
+
+      - name: Run full test suite
+        run: npm test
+
+      - name: Pack candidate and checksum
+        run: |
+          npm run pack:release
+          cd artifacts
+          sha256sum -- *.tgz > SHA256SUMS.txt
+
+      - name: Upload candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-duangduang-chat-${{ github.sha }}
+          path: |
+            artifacts/*.tgz
+            artifacts/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  smoke:
+    name: DSH smoke (${{ matrix.os }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ github.event_name == 'pull_request' && fromJson('["ubuntu-24.04"]') || fromJson('["windows-2025", "macos-15", "ubuntu-24.04"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up DSH Node.js runtime
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+
+      - name: Download candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: dsh-duangduang-chat-${{ github.sha }}
+          path: ${{ runner.temp }}/duangduang-candidate
+
+      - name: Install supported DSH host
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/duangduang-dsh-runtime" --no-audit --no-fund --save-exact @deepseek-ai/dsh@0.2.3-alpha.3
+
+      - name: Install candidate and exercise DSH host smoke
+        shell: bash
+        run: |
+          archive="$(node scripts/ci/release-archive.mjs "$RUNNER_TEMP/duangduang-candidate")"
+          node scripts/ci/smoke-dsh.mjs "$archive" "$RUNNER_TEMP/duangduang-dsh-runtime"

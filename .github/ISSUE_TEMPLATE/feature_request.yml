@@ -1,0 +1,19 @@
+name: Feature request
+description: Propose an improvement for DuangDuang Chat
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Goal
+      description: What interaction or workflow could be improved?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it behave in DeepSeek Harness?
+    validations:
+      required: false
