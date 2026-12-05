@@ -1,4 +1,4 @@
-/* dsh-floating-chat — native DSH floating conversation window (--dsw-* tokens only) */
+/* dsh-duangduang-chat — native DSH floating conversation window (--dsw-* tokens only) */
 
 div[data-phase][data-dsh-fc-active="1"] {
   position: fixed;

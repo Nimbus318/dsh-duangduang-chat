@@ -17,7 +17,9 @@ import {
   findConversationContext,
   formatSessionTitle,
   getService,
+  readPrefsWithFallback,
   subscribeSessionInputAutoWake,
+  writePrefsToStorage,
 } from './dsh-bridge.mjs'
 import {
   ChatBubbleIcon,
@@ -28,9 +30,10 @@ import {
 } from './icons.jsx'
 import { SessionMenu } from './SessionMenu.jsx'
 
-const STYLE_ATTR = 'data-dsh-floating-chat-css'
-const STORAGE_KEY = 'dsh-floating-chat:prefs:v1'
-const CSS_TEXT = typeof __DSH_FLOATING_CHAT_CSS__ === 'string' ? __DSH_FLOATING_CHAT_CSS__ : ''
+const STYLE_ATTR = 'data-dsh-duangduang-chat-css'
+const STORAGE_KEY = 'dsh-duangduang-chat:prefs:v1'
+const LEGACY_STORAGE_KEY = 'dsh-floating-chat:prefs:v1'
+const CSS_TEXT = typeof __DSH_DUANGDUANG_CHAT_CSS__ === 'string' ? __DSH_DUANGDUANG_CHAT_CSS__ : ''
 
 const EXEMPT_OUTSIDE_SELECTORS = [
   '[data-dsh-fc-portal="1"]',
@@ -56,20 +59,19 @@ function prefersReducedMotion() {
 }
 
 function readPrefs() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
+  return readPrefsWithFallback(
+    typeof window !== 'undefined' ? window.localStorage : null,
+    STORAGE_KEY,
+    LEGACY_STORAGE_KEY,
+  )
 }
 
 function writePrefs(next) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch {}
+  writePrefsToStorage(
+    typeof window !== 'undefined' ? window.localStorage : null,
+    STORAGE_KEY,
+    next,
+  )
 }
 
 function mountStyles() {
@@ -651,7 +653,7 @@ export function apply(ctx) {
   const stopSlot = ctx.inject(['slots'], scope => {
     return scope.slots.inject('shell.overlay', () => scope.slots.register({
       name: 'shell.overlay',
-      id: 'dsh-floating-chat/overlay',
+      id: 'dsh-duangduang-chat/overlay',
     }, FloatingChatOverlay))
   })
 

@@ -22,7 +22,7 @@ async function main() {
     jsxFragment: 'React.Fragment',
     external: ['react', 'react/jsx-runtime', 'react-dom', '@deepseek-ai/cordis'],
     define: {
-      __DSH_FLOATING_CHAT_CSS__: JSON.stringify(css),
+      __DSH_DUANGDUANG_CHAT_CSS__: JSON.stringify(css),
     },
     legalComments: 'none',
     banner: {

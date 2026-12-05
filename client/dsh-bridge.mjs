@@ -93,6 +93,26 @@ export function subscribeSessionInputAutoWake({ ctx, sessionId, prevSessionId = 
   })
 }
 
+export function readPrefsWithFallback(storage, storageKey, legacyStorageKey) {
+  if (!storage || typeof storage.getItem !== 'function') return null
+  for (const key of [storageKey, legacyStorageKey].filter(Boolean)) {
+    try {
+      const raw = storage.getItem(key)
+      if (!raw) continue
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
+    } catch {}
+  }
+  return null
+}
+
+export function writePrefsToStorage(storage, storageKey, next) {
+  if (!storage || typeof storage.setItem !== 'function' || !storageKey) return
+  try {
+    storage.setItem(storageKey, JSON.stringify(next))
+  } catch {}
+}
+
 export function exitRightbarFullscreen(ctx) {
   const sr = getService(ctx, 'sidebarRight')
   try {

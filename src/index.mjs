@@ -1,3 +1,3 @@
-export const name = 'floating-chat'
+export const name = 'duangduang-chat'
 
 export function apply() {}

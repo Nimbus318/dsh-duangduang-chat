@@ -1,30 +1,55 @@
 {
-  "name": "dsh-floating-chat",
+  "name": "dsh-duangduang-chat",
   "version": "0.1.0",
-  "description": "DSH-native ChatGPT Work-style floating, collapsible, minimizable conversation overlay when the Right Sidebar enters fullscreen.",
+  "author": "Yu Yin (Nimbus)",
   "license": "MIT",
   "type": "module",
-  "main": "./src/index.mjs",
-  "exports": {
-    ".": "./src/index.mjs",
-    "./client": "./dist/client.js"
+  "description": "DSH-native spring-physics floating, collapsible, minimizable conversation overlay when the Right Sidebar enters fullscreen.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nimbus318/dsh-duangduang-chat.git"
   },
-  "files": [
-    "src",
-    "dist",
-    "cordis.patch.yml",
-    "LICENSE",
-    "README.md"
-  ],
+  "homepage": "https://github.com/Nimbus318/dsh-duangduang-chat#readme",
+  "bugs": {
+    "url": "https://github.com/Nimbus318/dsh-duangduang-chat/issues"
+  },
   "keywords": [
     "deepseek-harness",
     "dsh",
     "dsh-plugin",
-    "floating-chat",
     "duangduang",
+    "floating-chat",
     "spring-physics",
-    "sidebar"
+    "sidebar",
+    "overlay"
   ],
+  "icon": "./icon.svg",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./client": "./dist/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./icon.svg": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./docs/*.md": "./docs/*.md",
+    "./LICENSE": "./LICENSE",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "icon.svg",
+    "src",
+    "dist",
+    "locale",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "dsh": ">=0.2.3-alpha.3 <0.3.0",
     "node": ">=22.0.0"
@@ -40,14 +65,11 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "prepack": "node build.mjs",
     "test": "node --test test/*.test.mjs",
     "pack:release": "node pack-release.mjs"
   },
-  "peerDependencies": {
-    "@deepseek-ai/cordis": "*",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "esbuild": "^0.25.0"
   }

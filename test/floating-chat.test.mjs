@@ -17,10 +17,12 @@ import {
 import { createSpringController } from '../client/spring.mjs'
 import {
   formatSessionTitle,
+  readPrefsWithFallback,
   shouldWakeOnInputChange,
   shouldWakeOnSessionSwitch,
   snapshotInputSignal,
   subscribeSessionInputAutoWake,
+  writePrefsToStorage,
 } from '../client/dsh-bridge.mjs'
 
 function makeFakeElement() {
@@ -305,6 +307,37 @@ test('DSH-native auto-wake detects draft/reference/attachment insertions, replac
   assert.equal(formatSessionTitle({ title: '性能调优' }, false), '性能调优')
 })
 
+test('preferences storage migrates legacy dsh-floating-chat prefs one-way into dsh-duangduang-chat', () => {
+  const store = new Map([
+    ['dsh-floating-chat:prefs:v1', JSON.stringify({ dock: 'bottom-left', width: 460, height: 500 })],
+  ])
+  const fakeStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)) },
+  }
+
+  assert.deepEqual(
+    readPrefsWithFallback(fakeStorage, 'dsh-duangduang-chat:prefs:v1', 'dsh-floating-chat:prefs:v1'),
+    { dock: 'bottom-left', width: 460, height: 500 },
+  )
+
+  writePrefsToStorage(fakeStorage, 'dsh-duangduang-chat:prefs:v1', { dock: 'bottom-center', width: 520, height: 540 })
+  assert.deepEqual(
+    readPrefsWithFallback(fakeStorage, 'dsh-duangduang-chat:prefs:v1', 'dsh-floating-chat:prefs:v1'),
+    { dock: 'bottom-center', width: 520, height: 540 },
+  )
+  assert.deepEqual(
+    JSON.parse(store.get('dsh-floating-chat:prefs:v1')),
+    { dock: 'bottom-left', width: 460, height: 500 },
+  )
+
+  store.set('dsh-duangduang-chat:prefs:v1', '{invalid-json')
+  assert.deepEqual(
+    readPrefsWithFallback(fakeStorage, 'dsh-duangduang-chat:prefs:v1', 'dsh-floating-chat:prefs:v1'),
+    { dock: 'bottom-left', width: 460, height: 500 },
+  )
+})
+
 test('dist/client.js bundles cleanly with zero third-plugin coupling and strict token/CSS contracts', () => {
   const bundle = readFileSync(new URL('../dist/client.js', import.meta.url), 'utf8')
   const indexSrc = readFileSync(new URL('../client/index.jsx', import.meta.url), 'utf8')
@@ -316,7 +349,11 @@ test('dist/client.js bundles cleanly with zero third-plugin coupling and strict 
   const css = readFileSync(new URL('../client/styles.css', import.meta.url), 'utf8')
   const allClientSrc = [indexSrc, iconsSrc, menuSrc, bridgeSrc, springSrc, gesturesSrc, css].join('\n')
 
-  assert.match(bundle, /window\.__ModuleLoader__\.load\(\{id:"dsh-floating-chat"/)
+  assert.match(bundle, /window\.__ModuleLoader__\.load\(\{id:"dsh-duangduang-chat"/)
+  assert.match(indexSrc, /const STYLE_ATTR = 'data-dsh-duangduang-chat-css'/)
+  assert.match(indexSrc, /const STORAGE_KEY = 'dsh-duangduang-chat:prefs:v1'/)
+  assert.match(indexSrc, /const LEGACY_STORAGE_KEY = 'dsh-floating-chat:prefs:v1'/)
+  assert.match(indexSrc, /id:\s*'dsh-duangduang-chat\/overlay'/)
   assert.doesNotMatch(css, /\[data-theme/i)
   assert.match(css, /-webkit-app-region:\s*no-drag/)
   assert.match(css, /overflow-y:\s*auto/)
