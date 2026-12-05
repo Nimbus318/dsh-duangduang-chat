@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="弹弹悬浮窗 · DuangDuang Chat">
+  <title>弹弹悬浮窗 · DuangDuang Chat</title>
+  <defs>
+    <linearGradient id="dd-bg" x1="16" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a2234" />
+      <stop offset="0.55" stop-color="#121826" />
+      <stop offset="1" stop-color="#0d111b" />
+    </linearGradient>
+    <linearGradient id="dd-panel" x1="28" y1="22" x2="104" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2c3a57" stop-opacity="0.72" />
+      <stop offset="1" stop-color="#1d273c" stop-opacity="0.52" />
+    </linearGradient>
+    <linearGradient id="dd-bubble" x1="30" y1="36" x2="96" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#60a5fa" />
+      <stop offset="0.48" stop-color="#38bdf8" />
+      <stop offset="1" stop-color="#2dd4bf" />
+    </linearGradient>
+    <linearGradient id="dd-bubble-rim" x1="32" y1="34" x2="94" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e0f2fe" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#99f6e4" stop-opacity="0.35" />
+    </linearGradient>
+    <linearGradient id="dd-spring" x1="42" y1="92" x2="86" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7dd3fc" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#5eead4" stop-opacity="0.35" />
+    </linearGradient>
+    <filter id="dd-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#020617" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Rounded tile backdrop -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#dd-bg)" stroke="#334155" stroke-width="2" />
+
+  <!-- Subtle fullscreen sidebar frame behind -->
+  <rect x="20" y="20" width="88" height="62" rx="12" fill="url(#dd-panel)" stroke="#475569" stroke-opacity="0.6" stroke-width="1.5" />
+  <rect x="28" y="29" width="24" height="5" rx="2.5" fill="#64748b" fill-opacity="0.45" />
+  <rect x="28" y="39" width="40" height="4" rx="2" fill="#64748b" fill-opacity="0.28" />
+  <line x1="82" y1="26" x2="82" y2="76" stroke="#64748b" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 3" />
+
+  <!-- Spring bounce motion arcs beneath floating bubble -->
+  <path d="M 46 98 Q 64 108 82 98" fill="none" stroke="url(#dd-spring)" stroke-width="3" stroke-linecap="round" />
+  <path d="M 54 107 Q 64 113 74 107" fill="none" stroke="url(#dd-spring)" stroke-width="2.4" stroke-linecap="round" opacity="0.7" />
+
+  <!-- Springy floating chat bubble -->
+  <g filter="url(#dd-shadow)">
+    <path
+      d="M 42 36 H 86 A 14 14 0 0 1 100 50 V 72 A 14 14 0 0 1 86 86 H 60 L 45 96 Q 42 98 42.5 94 L 44 86 H 42 A 14 14 0 0 1 28 72 V 50 A 14 14 0 0 1 42 36 Z"
+      fill="url(#dd-bubble)"
+      stroke="url(#dd-bubble-rim)"
+      stroke-width="1.75"
+      stroke-linejoin="round"
+    />
+  </g>
+
+  <!-- Crisp chat message bars inside bubble -->
+  <rect x="42" y="51" width="38" height="6" rx="3" fill="#0f172a" fill-opacity="0.78" />
+  <rect x="42" y="63" width="25" height="6" rx="3" fill="#0f172a" fill-opacity="0.58" />
+  <circle cx="83" cy="66" r="3.5" fill="#ffffff" fill-opacity="0.92" />
+</svg>

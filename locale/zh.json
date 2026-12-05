@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "弹弹悬浮窗",
+    "description": "DeepSeek Harness 右侧栏全屏时的弹弹悬浮对话窗：2D 自由上拖、三区磁吸弹簧回弹、居中缩放与原生亮暗色自适应。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

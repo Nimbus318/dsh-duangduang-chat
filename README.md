@@ -1,7 +1,17 @@
-# dsh-floating-chat
+# dsh-duangduang-chat
+
+[English](./README.en.md) · [插件详情（中文）](./docs/DETAIL.zh.md) · [Details (EN)](./docs/DETAIL.md)
 
 > **DeepSeek Harness 右侧栏全屏时的弹弹（duangduang）悬浮对话窗。**  
 > 2D 自由上拖 · 三区磁吸弹簧回弹 · 居中缩放自适应回正 · 零第三方插件耦合 · 原生亮暗色自适应。
+
+---
+
+## 为什么诞生这个插件
+
+在把 [牛马经纪人（dsh-niuma-broker）](https://github.com/Nimbus318/dsh-niuma-broker) **v0.2.0** 迁移到 DeepSeek Harness 右侧栏并做全屏工作台时，全屏看市场洞察与岗位对照非常爽，但想随时发句话就得退出全屏再切回来，节奏非常割裂。
+
+于是我们顺手把这个交互抽离成 **`dsh-duangduang-chat`**：一个**零耦合、通用适配所有 DSH 右侧栏全屏插件**的独立悬浮对话窗。无论你在使用 [dsh-niuma-broker v0.2.0+](https://github.com/Nimbus318/dsh-niuma-broker) 还是其他右侧栏插件，全屏状态下都能随时把对话窗拖出来、收起来、或者由原生输入状态自动唤醒。
 
 ---
 
@@ -58,11 +68,13 @@ npm run pack:release
 
 ```bash
 # Desktop profile
-dsh plugin --profile desktop add --force ./artifacts/dsh-floating-chat-0.1.0.tgz
+dsh plugin --profile desktop add --force ./artifacts/dsh-duangduang-chat-0.1.0.tgz
 
 # Web profile
-dsh plugin --profile web add --force ./artifacts/dsh-floating-chat-0.1.0.tgz
+dsh plugin --profile web add --force ./artifacts/dsh-duangduang-chat-0.1.0.tgz
 ```
+
+> **推荐搭配**：全屏使用 [dsh-niuma-broker](https://github.com/Nimbus318/dsh-niuma-broker)（v0.2.0+）右侧栏工作台时搭配本插件，可直接在悬浮窗中完成 `@`/`+` 联动对话而无需退出全屏（两者零运行时耦合，各自独立安装即可）。
 
 ---
 
@@ -73,7 +85,7 @@ client/
 ├── geometry.mjs     # 纯数学：视口边界、三区 Voronoi 停靠、5 边缩放、2D 橡皮筋与弹簧积分
 ├── spring.mjs       # 2D GPU 弹簧控制器（convRoot 与 chrome 同帧 translate3d 零错位同步）
 ├── gestures.mjs     # 顶栏 2D 拖拽与 5 边缩放指针生命周期（含惯性衰减与 pointercancel 回弹）
-├── dsh-bridge.mjs   # DSH 宿主 DOM 监听、原生输入/焦点自动唤醒、退出全屏
+├── dsh-bridge.mjs   # DSH 宿主 DOM 监听、原生输入/焦点自动唤醒、退出全屏、偏好读取回退
 ├── icons.jsx        # 极简 SVG 图标集与圆角裁剪细线动画
 ├── SessionMenu.jsx  # 视口自适应上下弹出的最近会话切换器
 ├── index.jsx        # FloatingChatOverlay 顶层编排与门户挂载
