@@ -20,14 +20,10 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 22.22.0
+          cache: npm
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci
 
       - name: Build client bundle
         run: npm run build
