@@ -81,7 +81,7 @@ jobs:
       - name: Install supported DSH host
         shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/duangduang-dsh-runtime" --no-audit --no-fund --save-exact @deepseek-ai/dsh@0.2.3-alpha.3
+          npm install --prefix "$RUNNER_TEMP/duangduang-dsh-runtime" --no-audit --no-fund --save-exact @deepseek-ai/dsh@0.2.2-rc.5
 
       - name: Install candidate and exercise DSH host smoke
         shell: bash
