@@ -91,7 +91,7 @@
 
 <br />
 
-需要 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.2.2-rc.5 <1.0.0` 与 Node.js `>=22`。
+需要 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.2.2-rc.5` 与 Node.js `>=22`。
 
 - **界面安装（推荐）**：打开 DeepSeek Harness → 左侧栏 **插件** → **添加插件** → 填入 `dsh-duangduang-chat`（或 [Releases](https://github.com/Nimbus318/dsh-duangduang-chat/releases/latest) 下载的 `dsh-duangduang-chat-0.1.0.tgz` 本地路径）→ **安装并启用**。
 - **CLI 安装**（桌面端需先完全退出；Web 端将 `desktop` 改为 `web`）：

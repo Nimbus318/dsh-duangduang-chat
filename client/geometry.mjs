@@ -1,7 +1,7 @@
 export const DOCK_POSITIONS = Object.freeze(['bottom-left', 'bottom-center', 'bottom-right'])
 
 export const DEFAULT_DOCK = 'bottom-right'
-export const DEFAULT_WIDTH = 420
+export const DEFAULT_WIDTH = 468
 export const DEFAULT_HEIGHT = 480
 export const EDGE_MARGIN = 16
 export const TOP_CLEARANCE = 72

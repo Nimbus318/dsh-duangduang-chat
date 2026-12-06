@@ -91,7 +91,7 @@ Built strictly with DSH `--dsw-*` design tokens to follow host light/dark mode a
 
 <br />
 
-Requires [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.2.2-rc.5 <1.0.0` and Node.js `>=22`.
+Requires [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.2.2-rc.5` and Node.js `>=22`.
 
 - **UI install (recommended)**: Open DeepSeek Harness → **Plugins** in the sidebar → **Add plugin** → enter `dsh-duangduang-chat` (or the local path to `dsh-duangduang-chat-0.1.0.tgz` from [Releases](https://github.com/Nimbus318/dsh-duangduang-chat/releases/latest)) → **Install** and **Enable**.
 - **CLI install** (quit Desktop first; replace `desktop` with `web` for Web profile):

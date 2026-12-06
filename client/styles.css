@@ -6,7 +6,7 @@ div[data-phase][data-dsh-fc-active="1"] {
   right: auto;
   bottom: var(--dsh-fc-bottom, 16px);
   left: var(--dsh-fc-left, auto);
-  width: var(--dsh-fc-w, 420px);
+  width: var(--dsh-fc-w, 468px);
   height: var(--dsh-fc-h, 480px);
   min-width: 0;
   min-height: 0;
