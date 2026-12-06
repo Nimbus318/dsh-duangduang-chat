@@ -286,6 +286,7 @@ test('CI, release, and PR-title workflows follow SHA-pinning and 3-OS DSH smoke 
   const ciWorkflow = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')
   const releaseWorkflow = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8')
   const prTitleWorkflow = readFileSync(join(ROOT, '.github', 'workflows', 'pr-title.yml'), 'utf8')
+  const smokeScript = readFileSync(join(ROOT, 'scripts', 'ci', 'smoke-dsh.mjs'), 'utf8')
 
   assert.match(ciWorkflow, /push:\s*\n\s*branches:\s*\[main,\s*'release\/\*\*'\]/)
   assert.match(ciWorkflow, /\bpull_request:\s*\n/)
@@ -294,4 +295,6 @@ test('CI, release, and PR-title workflows follow SHA-pinning and 3-OS DSH smoke 
   assert.match(ciWorkflow, /needs:\s*verify\b/)
   assert.match(releaseWorkflow, /uses:\s*\.\/\.github\/workflows\/ci\.yml\b/)
   assert.match(prTitleWorkflow, /amannn\/action-semantic-pull-request@[0-9a-f]{40}\b/)
+  assert.match(smokeScript, /'--dump-config'/)
+  assert.doesNotMatch(smokeScript, /cordis\.patch\.yml/)
 })

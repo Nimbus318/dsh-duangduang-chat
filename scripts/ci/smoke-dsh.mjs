@@ -131,8 +131,9 @@ try {
   assert.equal(installed.version, pkg.version)
   assert.equal(Object.keys(installed.peerDependencies || {}).length, 0)
 
-  const patchText = await readFile(join(home, `profiles/${profile}/cordis.patch.yml`), 'utf8')
-  assert.match(patchText, /name:\s*dsh-duangduang-chat/)
+  const effectiveConfig = runCli([...profileArgs, '--dump-config'])
+  assert.match(effectiveConfig, /id:\s*duangduang-chat\b/)
+  assert.match(effectiveConfig, /name:\s*dsh-duangduang-chat\b/)
 
   await startHost()
   console.log(`Installed and started ${installed.name}@${installed.version} via official DSH ${version} (${process.platform})`)
