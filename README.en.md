@@ -18,8 +18,7 @@
 <p>
   <a href="#why-this-exists">Origin Story</a> ·
   <a href="#core-interactions">Core Interactions</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#project-structure">Project Structure</a>
+  <a href="#installation">Install</a>
 </p>
 
 </div>
@@ -27,7 +26,7 @@
 ---
 
 > **A spring-physics ("duangduang") floating, collapsible, and minimizable conversation overlay for DeepSeek Harness when the Right Sidebar enters fullscreen.**  
-> Free 2D upward drag · 3-zone magnetic spring snap · Center-adaptive resize · Zero third-plugin coupling · Native light/dark theme tokens.
+> Free 2D upward drag · 3-zone magnetic spring snap · Center-adaptive resize · Works over any fullscreen sidebar plugin · Native light/dark themes.
 
 ---
 
@@ -35,7 +34,7 @@
 
 While moving [Niuma Broker (`dsh-niuma-broker`)](https://github.com/Nimbus318/dsh-niuma-broker) **v0.2.0** into the DeepSeek Harness Right Sidebar and building its fullscreen workbench, analyzing job matches and market insights in fullscreen felt seamless—until needing to exit fullscreen every time to chat broke flow.
 
-So we extracted this interaction layer into **`dsh-duangduang-chat`**: a **zero-coupling** floating conversation overlay that works over **any** DeepSeek Harness Right Sidebar fullscreen plugin. Whether paired with [dsh-niuma-broker v0.2.0+](https://github.com/Nimbus318/dsh-niuma-broker) or any other sidebar workbench, you can drag, collapse, minimize, or auto-wake chat right over fullscreen.
+So we extracted this interaction layer into **`dsh-duangduang-chat`**: a standalone floating conversation overlay that works over **any** DeepSeek Harness Right Sidebar fullscreen plugin. Whether paired with [dsh-niuma-broker v0.2.0+](https://github.com/Nimbus318/dsh-niuma-broker) or any other sidebar workbench, you can drag, collapse, minimize, or auto-wake chat right over fullscreen.
 
 ---
 
@@ -67,7 +66,7 @@ At rest, the button renders a clean rounded fullscreen icon; on hover, a fine ve
 
 ### 4. 3-Mode Lifecycle (Expanded / Compact Pill / Minimized Bubble) & Session Switcher
 
-Click outside to collapse into a compact pill, click `-` to tuck into a floating bubble, and click to spring open. Whenever any sidebar plugin writes a draft, `@` reference, or attachment to the active session, DSH-native input observation wakes the overlay automatically with zero cross-plugin coupling.
+Click outside to collapse into a compact pill, click `-` to tuck into a floating bubble, and click to spring open. Whenever any sidebar plugin inserts a draft, `@` reference, or attachment into the active session, the overlay wakes automatically.
 
 ![3-mode lifecycle and session switcher](docs/media/modes-lifecycle.gif)
 
@@ -85,76 +84,25 @@ Built strictly with DSH `--dsw-*` design tokens to follow host light/dark mode a
 
 ## Installation
 
+> **Tell your Agent this project link — it knows how to install it.**
+
+<details>
+<summary><b>Manual install</b> (click to expand)</summary>
+
+<br />
+
 Requires [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.2.3-alpha.3 <0.3.0` and Node.js `>=22`.
 
-### Option 1: Install in DeepSeek Harness Desktop / Web UI (recommended)
-
-Open DeepSeek Harness → **Plugins** in the sidebar → **Add plugin** → enter:
-- `dsh-duangduang-chat`, or
-- the **absolute local path** to the downloaded `dsh-duangduang-chat-0.1.0.tgz` archive from [GitHub Releases](https://github.com/Nimbus318/dsh-duangduang-chat/releases/latest)
-
-Click **Install**, then **Enable now**.
-
-### Option 2: Install via DSH CLI
-
-- **Desktop profile (`desktop`)**: Open DeepSeek Harness Desktop once to initialize its profile, **fully quit** it, run one of the commands below, then reopen Desktop:
+- **UI install (recommended)**: Open DeepSeek Harness → **Plugins** in the sidebar → **Add plugin** → enter `dsh-duangduang-chat` (or the local path to `dsh-duangduang-chat-0.1.0.tgz` from [Releases](https://github.com/Nimbus318/dsh-duangduang-chat/releases/latest)) → **Install** and **Enable**.
+- **CLI install** (quit Desktop first; replace `desktop` with `web` for Web profile):
 
 ```bash
-# From npm (recommended)
 dsh plugin --profile desktop add dsh-duangduang-chat
-
-# Or from a downloaded GitHub Releases tarball
-dsh plugin --profile desktop add /path/to/dsh-duangduang-chat-0.1.0.tgz
 ```
 
-- **Web profile (`web`)**:
-
-```bash
-# From npm (recommended)
-dsh plugin --profile web add dsh-duangduang-chat
-
-# Or from a downloaded GitHub Releases tarball
-dsh plugin --profile web add /path/to/dsh-duangduang-chat-0.1.0.tgz
-```
-
-> If `dsh` is not on your `PATH`, the bundled macOS CLI binary is at `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`.
-
-### Option 3: Local Build & Pack
-
-```bash
-npm install
-npm run build
-npm test
-npm run pack:release
-```
-
-Install the locally packed tarball into DeepSeek Harness (quit the Desktop app first):
-
-```bash
-# Desktop profile
-dsh plugin --profile desktop add --force ./artifacts/dsh-duangduang-chat-0.1.0.tgz
-
-# Web profile
-dsh plugin --profile web add --force ./artifacts/dsh-duangduang-chat-0.1.0.tgz
-```
-
-> **Recommended Companion**: Pair with [dsh-niuma-broker](https://github.com/Nimbus318/dsh-niuma-broker) (v0.2.0+) to keep `@`/`+` chat workflows right inside the floating overlay while using the fullscreen Right Sidebar workbench—zero runtime coupling, installed independently.
+</details>
 
 ---
-
-## Project Structure
-
-```text
-client/
-├── geometry.mjs     # Pure math: viewport bounds, 3-zone Voronoi snap, 5-edge resize, 2D rubber-band & spring step
-├── spring.mjs       # 2D GPU spring controller (lockstep convRoot + chrome translate3d sync)
-├── gestures.mjs     # Header 2D drag & 5-edge resize pointer lifecycle (momentum decay & pointercancel rebound)
-├── dsh-bridge.mjs   # DSH host DOM observation, native input/focus auto-wake, fullscreen exit, prefs migration
-├── icons.jsx        # Minimalist SVG icon set & clipped hover divider animation
-├── SessionMenu.jsx  # Viewport-adaptive recent session switcher
-├── index.jsx        # FloatingChatOverlay orchestration & portal mount
-└── styles.css       # --dsw-* token-only stylesheet
-```
 
 ## License
 
